@@ -3,8 +3,10 @@ stack: python 3.13
 services:
   - docker
 
-# A branch with an open pull request is tested once, and release tags not at all.
-skip_branch_with_pr: true
+# Pull requests into main are tested, and main itself; other branches and release tags are not.
+branches:
+  only:
+    - main
 skip_tags: true
 
 environment:

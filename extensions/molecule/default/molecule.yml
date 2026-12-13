@@ -22,3 +22,8 @@ provisioner:
   name: ansible
 verifier:
   name: ansible
+# tests/molecule.sh runs the steps one by one.
+scenario:
+  # The default also runs a cleanup playbook, which there is none of.
+  destroy_sequence:
+    - destroy

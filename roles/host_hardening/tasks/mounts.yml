@@ -41,12 +41,14 @@
         system: true
       register: hardening_procview_group
 
+    # A check run does not create the group, so it has no members and no ID yet.
     - name: Let the chosen users see all processes
       ansible.builtin.user:
         name: "{{ item }}"
         groups: procview
         append: true
       loop: "{{ hardening_proc_group_members }}"
+      when: not (ansible_check_mode and hardening_procview_group is changed)
 
     - name: Create the systemd-logind drop-in directory
       ansible.builtin.file:
@@ -72,11 +74,14 @@
         opts: "defaults,hidepid=2,gid={{ hardening_procview_group.gid }}"
         state: present
       register: hardening_proc_fstab
+      when: hardening_procview_group.gid is defined
 
     - name: Apply hidepid to the running system  # noqa: no-handler
       ansible.builtin.command:
         argv: [mount, -o, "remount,hidepid=2,gid={{ hardening_procview_group.gid }}", /proc]
-      when: hardening_proc_fstab is changed
+      when:
+        - hardening_proc_fstab is not skipped
+        - hardening_proc_fstab is changed
       changed_when: true
 
     - name: Restart systemd-logind with the new group  # noqa: no-handler

@@ -4,10 +4,12 @@
     argv: [fallocate, -l, "{{ hardening_swap_file_size_mb }}M", /swapfile]
     creates: /swapfile
 
+# A check run does not create the file.
 - name: Restrict access to the swap file
   ansible.builtin.file:
     path: /swapfile
     mode: "0600"
+  when: not ansible_check_mode
 
 - name: Format the swap file
   ansible.builtin.command:

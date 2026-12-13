@@ -116,6 +116,27 @@
     content: "target ansible_host=127.0.0.1 ansible_user=root\n"
     mode: "0644"
 
+- name: Do a check run of the switch first
+  ansible.builtin.command:
+    argv: [/opt/ansible/bin/ansible-playbook, --check, -i, /opt/switch/inventory, /opt/switch/switch.yml]
+  environment:
+    ANSIBLE_COLLECTIONS_PATH: /opt/switch/collections
+    ANSIBLE_ROLES_PATH: /opt/switch/roles
+  register: switch_check
+  changed_when: false
+
+- name: Read the ports sshd still listens on
+  ansible.builtin.command: sshd -T
+  register: before_switch
+  changed_when: false
+
+- name: Assert that the check run left the switch out
+  ansible.builtin.assert:
+    that:
+      - "'Check mode skips the switch' in switch_check.stdout"
+      - "'port 22' in before_switch.stdout_lines"
+      - "'port 2222' not in before_switch.stdout_lines"
+
 - name: Run the switch
   ansible.builtin.command:
     argv:

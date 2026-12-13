@@ -52,6 +52,7 @@ Run the first three for any change, and `tests/molecule.sh` when a role or the s
 - **The `lwojcik.debian_ufw` version:** update `extensions/molecule/requirements.yml` and `README.md`.
 - **A role variable:** update the role's `defaults/main.yml`, its `meta/argument_specs.yml` and the root `README.md`.
 - **Role behaviour:** cover it in `extensions/molecule/default`.
+- **A task:** the roles must run with `--check`, before and after hardening. Give a `command` task that only reads `check_mode: false`, and skip a task that needs what an earlier one would only install in a real run. `tests/molecule.sh` checks both.
 - **A new file that users of the collection do not need:** add it to `build_ignore` in `galaxy.yml`.
 
 ## Releasing

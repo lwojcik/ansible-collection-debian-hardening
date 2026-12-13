@@ -3,19 +3,22 @@
   ansible.builtin.apt:
     name: iproute2
     state: present
+  register: hardening_iproute2_package
 
 - name: List listening sockets
   ansible.builtin.command:
     argv: [ss, -H, -tuln]
   register: hardening_ss
   changed_when: false
+  check_mode: false
+  when: not (ansible_check_mode and hardening_iproute2_package is changed)
 
 # Loopback and link-local addresses aren't reachable from outside, so they're ignored.
 - name: Find unexpected public listeners
   ansible.builtin.set_fact:
     hardening_unexpected_listeners_json: >-
       {% set ns = namespace(bad=[]) %}
-      {% for line in hardening_ss.stdout_lines %}
+      {% for line in hardening_ss.stdout_lines | default([]) %}
       {% set fields = line.split() %}
       {% set host = fields[4].rsplit(':', 1)[0] %}
       {% set port = fields[4].rsplit(':', 1)[1] | int %}

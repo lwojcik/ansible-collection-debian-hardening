@@ -7,6 +7,7 @@
         argv: [sshd, -T]
       register: hardening_firewall_sshd
       changed_when: false
+      check_mode: false
       # Without an SSH server there is nothing to be locked out of.
       failed_when: false
       when: hardening_ssh_check_lockout | bool
@@ -20,11 +21,20 @@
           sshd does not listen on any of hardening_ssh_ports ({{ hardening_ssh_ports | join(', ') }}), so the
           firewall would lock you out. Set them to the ports you connect to.
         quiet: true
+      # A check run skips the switch, so sshd does not listen on the new port yet.
       when:
         - hardening_ssh_check_lockout | bool
         - hardening_firewall_sshd.rc == 0
+        - not (ansible_check_mode and hardening_ssh_switch | bool)
+
+    # lwojcik.debian_ufw reads the state of ufw with tasks that check mode skips, and then fails.
+    - name: Say that check mode leaves ufw out
+      ansible.builtin.debug:
+        msg: Check mode does not show what would change in the firewall.
+      when: ansible_check_mode
 
     - name: Set up ufw
+      when: not ansible_check_mode
       ansible.builtin.include_role:
         name: lwojcik.debian_ufw
       vars:

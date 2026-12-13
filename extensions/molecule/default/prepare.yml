@@ -1,0 +1,37 @@
+---
+# What a server has before the roles run.
+- name: Prepare
+  hosts: all
+  gather_facts: true
+  tasks:
+    - name: Update the package lists
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+
+    # A server reached over SSH has one, and cron gives the roles something to restrict.
+    - name: Install an SSH server and cron
+      ansible.builtin.apt:
+        name: [openssh-server, cron]
+        state: present
+
+    - name: Make a user to see all processes
+      ansible.builtin.user:
+        name: operator1
+
+    - name: Create the key directory
+      ansible.builtin.file:
+        path: /home/operator1/.ssh
+        state: directory
+        owner: operator1
+        group: operator1
+        mode: "0700"
+
+    # Only its type is checked, so this is not a working key.
+    - name: Give the user a key
+      ansible.builtin.copy:
+        dest: /home/operator1/.ssh/authorized_keys
+        content: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIplaceholder test\n"
+        owner: operator1
+        group: operator1
+        mode: "0600"

@@ -33,6 +33,7 @@
       - -print
   register: hardening_suid_found
   changed_when: false
+  check_mode: false
   # find exits 1 when it can't read something; the list it printed is still usable.
   failed_when: hardening_suid_found.rc > 1
 

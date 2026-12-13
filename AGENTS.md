@@ -41,9 +41,9 @@ Run the first three for any change, and `tests/molecule.sh` when a role or the s
 
 - Commit messages and pull request titles follow [Conventional Commits](https://www.conventionalcommits.org/). To check commits locally, run `git config core.hooksPath .githooks`.
 - The release and test scripts are POSIX `sh`.
-- Tests run in CircleCI (`.circleci/config.yml`), on the Docker executor with `resource_class: small`. GitHub Actions checks commit messages and pull request titles, and runs releases.
+- Tests run in AppVeyor (`.appveyor.yml`), on a Linux virtual machine with Docker. GitHub Actions checks commit messages and pull request titles, and runs releases.
 - Containers cannot apply sysctls, swap or audit rules, so the roles skip those there. Check them on a real server.
-- In `verify.yml`, start the name of each `assert` task with "Assert": those tasks become the test results in CircleCI.
+- In `verify.yml`, start the name of each `assert` task with "Assert": those tasks become the test results in AppVeyor.
 - A check that is expected to fail goes in `side_effect.yml`, which runs without the JUnit report.
 
 ## When changing things

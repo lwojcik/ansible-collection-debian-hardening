@@ -15,7 +15,7 @@ repository: https://github.com/lwojcik/ansible-collection-debian-hardening
 build_ignore:
   - .ansible
   - .ansible-lint
-  - .circleci
+  - .appveyor.yml
   - .githooks
   - .github
   - .gitignore

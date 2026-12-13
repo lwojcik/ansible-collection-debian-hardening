@@ -1,0 +1,35 @@
+---
+version: "{build}"
+
+image: Ubuntu2404
+stack: python 3.13
+services:
+  - docker
+
+# A branch with an open pull request is tested once, and release tags not at all.
+skip_branch_with_pr: true
+skip_tags: true
+
+environment:
+  JUNIT_OUTPUT_DIR: test-results
+
+install:
+  # Molecule's Docker driver needs rsync.
+  - sh: sudo apt-get update && sudo apt-get install --yes --no-install-recommends rsync
+  - sh: pip install -r requirements-test.txt
+
+# There is nothing to build.
+build: "off"
+
+test_script:
+  - sh: ansible-lint
+  - sh: shellcheck --shell=sh .githooks/commit-msg tests/*.sh scripts/*.sh roles/ssh/files/ssh-rollback
+  - sh: tests/galaxy_import.sh
+  - sh: tests/molecule.sh
+
+on_finish:
+  - sh: >-
+      for report in test-results/*.xml; do
+      [ -f "$report" ] && curl --silent --show-error --form "file=@$report"
+      "https://ci.appveyor.com/api/testresults/junit/$APPVEYOR_JOB_ID" || true;
+      done

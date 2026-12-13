@@ -14,7 +14,7 @@ collections:
     version: 0.1.0
 roles:
   - name: lwojcik.debian_ufw
-    version: v0.2.0
+    version: v0.2.1
 ```
 
 Then `ansible-galaxy install -r requirements.yml`. The `lwojcik.debian_ufw` role is what the `firewall` role uses; a collection cannot install it for you.

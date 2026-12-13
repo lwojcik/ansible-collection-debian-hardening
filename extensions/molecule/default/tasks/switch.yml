@@ -153,6 +153,7 @@
   ansible.builtin.assert:
     that:
       - switch_run.stdout is search('target\s+:\s+ok=[1-9]')
+      - "'reset_connection task does not support' not in switch_run.stderr"
       - switch_again.stdout is search('target\s+:\s+ok=[1-9][0-9]*\s+changed=0\s')
 
 - name: Read the state after the switch

@@ -116,8 +116,11 @@
     - name: Turn off parts and remove nothing else
       ansible.builtin.include_role:
         name: "lwojcik.debian_hardening.{{ item }}"
-      loop: [updates, fail2ban]
+      loop: [ssh, updates, fail2ban]
       vars:
+        # A port the role would refuse if it ran.
+        hardening_ssh_enabled: false
+        hardening_ssh_ports: [2200]
         hardening_updates_enabled: false
         hardening_fail2ban_enabled: false
 

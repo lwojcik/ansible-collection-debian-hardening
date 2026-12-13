@@ -21,18 +21,17 @@ jobs:
           fetch-depth: 0
           token: ${{ secrets.RELEASE_TOKEN }}
 
-      - name: Require the CircleCI tests to have passed
+      - name: Require the AppVeyor tests to have passed
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          context="continuous-integration/appveyor/branch"
           passed=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/status?per_page=100" \
             --jq '.statuses[] | select(.state == "success") | .context')
-          for context in "ci/circleci: check" "ci/circleci: molecule"; do
-            if ! printf '%s\n' "$passed" | grep -Fqx "$context"; then
-              echo "::error::$context has not passed on $GITHUB_SHA"
-              exit 1
-            fi
-          done
+          if ! printf '%s\n' "$passed" | grep -Fqx "$context"; then
+            echo "::error::$context has not passed on $GITHUB_SHA"
+            exit 1
+          fi
 
       - uses: actions/setup-python@v6
         with:

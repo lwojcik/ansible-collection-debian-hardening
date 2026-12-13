@@ -21,5 +21,5 @@ fi
 
 cd "$root/extensions"
 trap 'molecule destroy' EXIT
-molecule test --destroy=never
+molecule test
 env -u ANSIBLE_CALLBACKS_ENABLED molecule side-effect

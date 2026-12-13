@@ -1,0 +1,32 @@
+image: Ubuntu2404
+stack: python 3.13
+services:
+  - docker
+
+# Pull requests into main are tested, and main itself; other branches and release tags are not.
+branches:
+  only:
+    - main
+skip_tags: true
+
+environment:
+  JUNIT_OUTPUT_DIR: test-results
+
+install:
+  - sh: pip install -r requirements-test.txt
+
+# There is nothing to build.
+build: "off"
+
+test_script:
+  - sh: ansible-lint
+  - sh: shellcheck --shell=sh .githooks/commit-msg tests/*.sh scripts/*.sh roles/ssh/files/ssh-rollback
+  - sh: tests/galaxy_import.sh
+  - sh: tests/molecule.sh
+
+on_finish:
+  - sh: >-
+      for report in test-results/*.xml; do
+      [ -f "$report" ] && curl --silent --show-error --form "file=@$report"
+      "https://ci.appveyor.com/api/testresults/junit/$APPVEYOR_JOB_ID" || true;
+      done

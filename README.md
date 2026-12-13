@@ -1,5 +1,7 @@
 # lwojcik.debian_hardening
 
+[![Build status](https://ci.appveyor.com/api/projects/status/f478l7bsjdmbmsvw/branch/main?svg=true)](https://ci.appveyor.com/project/lwojcik/ansible-collection-debian-hardening/branch/main)
+
 Hardening for Debian servers, in eight roles that you can use together or one by one. Supported: Debian 13 (trixie), ansible-core 2.21 or newer.
 
 It does hardening only: it secures the server and its access, and leaves out what you run on it, such as web servers, databases, backups and log shipping.
@@ -14,7 +16,7 @@ collections:
     version: 0.1.0
 roles:
   - name: lwojcik.debian_ufw
-    version: v0.2.0
+    version: v0.2.1
 ```
 
 Then `ansible-galaxy install -r requirements.yml`. The `lwojcik.debian_ufw` role is what the `firewall` role uses; a collection cannot install it for you.

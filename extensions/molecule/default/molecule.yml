@@ -1,4 +1,8 @@
 ---
+# tests/molecule.sh installs what the tests need.
+dependency:
+  name: galaxy
+  enabled: false
 driver:
   name: docker
 platforms:
@@ -19,6 +23,9 @@ provisioner:
 verifier:
   name: ansible
 scenario:
+  # The default also runs a cleanup playbook, which there is none of.
+  destroy_sequence:
+    - destroy
   test_sequence:
     - destroy
     - create

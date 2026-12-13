@@ -49,6 +49,14 @@ Then `ansible-galaxy install -r requirements.yml`. The `lwojcik.debian_ufw` role
 
 The defaults change how the server behaves, so read the tables below first. In particular, SSH accepts only ed25519 keys and no root logins, incoming connections other than SSH are blocked, it reboots at 04:00 when a security update needs it, only root may use cron, only the `sudo` group may run `su`, and users cannot see each other's processes.
 
+To preview a run, use `ansible-playbook --check --diff`. The preview is partial on a server that is not hardened yet:
+
+- Steps that need a package the run would install are skipped.
+- The `firewall` role checks that SSH would stay open, but does not show the changes to ufw, on any server.
+- The `ssh` role skips the [user and port switch](#switching-the-user-port-or-both).
+
+A check run does not update the package lists, so they must already be there.
+
 ## Shared variables
 
 | Variable | Default | Meaning |

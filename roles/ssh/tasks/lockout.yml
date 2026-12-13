@@ -4,6 +4,7 @@
     argv: [sshd, -T]
   register: hardening_ssh_current
   changed_when: false
+  check_mode: false
 
 - name: Check that a port sshd listens on now stays
   ansible.builtin.assert:

@@ -9,9 +9,12 @@
     hardening_ssh_switch_user: switcher
   roles:
     - lwojcik.debian_hardening.ssh
+    - lwojcik.debian_hardening.firewall
   post_tasks:
     - name: Assert that the connection moved
       ansible.builtin.assert:
         that:
           - ansible_user == 'switcher'
           - ansible_port | int == 2222
+      # A check run skips the switch.
+      when: not ansible_check_mode

@@ -16,38 +16,6 @@
     hardening_auditd_log_group: adm
     hardening_debsums_alert_command: "cat > /var/log/test-debsums-alert"
     hardening_debsums_success_command: "touch /var/log/test-debsums-ok"
-  pre_tasks:
-    - name: Update the package lists
-      ansible.builtin.apt:
-        update_cache: true
-        cache_valid_time: 3600
-
-    - name: Install cron, so that there is something to restrict
-      ansible.builtin.apt:
-        name: cron
-        state: present
-
-    - name: Make a user to see all processes
-      ansible.builtin.user:
-        name: operator1
-
-    - name: Create the key directory
-      ansible.builtin.file:
-        path: /home/operator1/.ssh
-        state: directory
-        owner: operator1
-        group: operator1
-        mode: "0700"
-
-    # Only its type is checked, so this is not a working key.
-    - name: Give the user a key
-      ansible.builtin.copy:
-        dest: /home/operator1/.ssh/authorized_keys
-        content: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIplaceholder test\n"
-        owner: operator1
-        group: operator1
-        mode: "0600"
-
   roles:
     - lwojcik.debian_hardening.ssh
     - lwojcik.debian_hardening.firewall

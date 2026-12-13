@@ -21,5 +21,12 @@ fi
 
 cd "$root/extensions"
 trap 'molecule destroy' EXIT
-molecule test
+molecule destroy
+molecule create
+molecule prepare
+molecule converge -- --check # A server without the hardening.
+molecule converge
+molecule idempotence
+molecule idempotence -- --check # A hardened one: nothing to report.
+molecule verify
 env -u ANSIBLE_CALLBACKS_ENABLED molecule side-effect

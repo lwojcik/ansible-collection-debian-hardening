@@ -30,6 +30,7 @@
   ansible.builtin.command:
     argv: [sshd, -t]
   changed_when: false
+  check_mode: false
 
 # Restarted right away, so that the other roles see the new ports.
 - name: Restart sshd  # noqa: no-handler

@@ -32,4 +32,4 @@ scenario:
     - converge
     - idempotence
     - verify
-    - destroy
+    # No destroy here: the side effect tests use the same container. tests/molecule.sh removes it.

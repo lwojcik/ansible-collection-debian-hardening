@@ -1,0 +1,29 @@
+---
+argument_specs:
+  main:
+    short_description: Authentication and permission hardening.
+    options:
+      hardening_sudo_pam_enabled:
+        type: bool
+        description: "Harden sudo, su and login defaults."
+        default: true
+      hardening_permissions_enabled:
+        type: bool
+        description: "Restrict sensitive files and cron."
+        default: true
+      hardening_restrict_cron:
+        type: bool
+        description: "Only root may use cron and at."
+        default: true
+      hardening_restrict_su:
+        type: bool
+        description: "Only root and the sudo group may run su."
+        default: true
+      hardening_umask:
+        type: str
+        description: "Umask for new files."
+        default: "027"
+      hardening_shell_timeout:
+        type: int
+        description: "Seconds before an idle shell closes; 0 for never."
+        default: 900

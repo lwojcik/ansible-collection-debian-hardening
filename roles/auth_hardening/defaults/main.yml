@@ -1,0 +1,13 @@
+---
+# Each part has its own switch.
+hardening_sudo_pam_enabled: true
+hardening_permissions_enabled: true
+
+# Only root may use cron and at (writes /etc/cron.allow and /etc/at.allow). Turn off if other
+# users need their own crontab.
+hardening_restrict_cron: true
+# Only root and members of the sudo group can run `su`.
+hardening_restrict_su: true
+# Umask for new files, and seconds of inactivity before an idle login shell closes (0 = never).
+hardening_umask: "027"
+hardening_shell_timeout: 900

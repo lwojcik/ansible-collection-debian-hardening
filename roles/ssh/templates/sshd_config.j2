@@ -1,0 +1,50 @@
+# Managed by Ansible
+# sshd keeps the first value it reads for most settings, so this file is named to load first.
+
+{% for port in (hardening_ssh_ports + hardening_ssh_extra_ports) | map('int') | unique %}
+Port {{ port }}
+{% endfor %}
+{% if hardening_ssh_phase | default('final') == 'final' %}
+
+# Authentication
+PermitRootLogin {{ 'prohibit-password' if hardening_ssh_permit_root_login | bool else 'no' }}
+PasswordAuthentication {{ 'yes' if hardening_ssh_password_authentication | bool else 'no' }}
+KbdInteractiveAuthentication no
+PubkeyAuthentication yes
+{% if not hardening_ssh_password_authentication | bool %}
+AuthenticationMethods publickey
+{% endif %}
+PubkeyAcceptedAlgorithms {{ hardening_ssh_key_types | join(',') }}
+{% if hardening_ssh_allow_users | length > 0 %}
+AllowUsers {{ hardening_ssh_allow_users | join(' ') }}
+{% endif %}
+MaxAuthTries 3
+LoginGraceTime 20
+# Logs the key fingerprint of each login.
+LogLevel VERBOSE
+
+# Host key and algorithms
+HostKey /etc/ssh/ssh_host_ed25519_key
+HostKeyAlgorithms ssh-ed25519
+KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org
+Ciphers chacha20-poly1305@openssh.com,aes256-gcm@openssh.com,aes128-gcm@openssh.com
+MACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com
+
+# Don't reveal the Debian patch level
+{% if hardening_ssh_banner | length > 0 %}
+Banner /etc/issue.net
+{% endif %}
+DebianBanner no
+
+# Forwarding and sessions
+X11Forwarding no
+AllowAgentForwarding no
+AllowTcpForwarding {{ hardening_ssh_allow_tcp_forwarding }}
+PermitTunnel no
+ClientAliveInterval 300
+ClientAliveCountMax 2
+# ClientAlive* detects dead peers inside the encrypted session; TCP keepalives can be spoofed.
+TCPKeepAlive no
+# Sessions per connection. Raise it if you multiplex many shells over one ControlMaster.
+MaxSessions {{ hardening_ssh_max_sessions }}
+{% endif %}

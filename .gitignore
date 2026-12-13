@@ -1,0 +1,4 @@
+.ansible/
+*.tar.gz
+test-results/
+.DS_Store

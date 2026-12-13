@@ -1,0 +1,16 @@
+---
+- name: Create the modprobe directory
+  ansible.builtin.file:
+    path: /etc/modprobe.d
+    state: directory
+    mode: "0755"
+
+- name: Block kernel modules a server doesn't need
+  ansible.builtin.copy:
+    dest: /etc/modprobe.d/90-hardening-blacklist.conf
+    content: |
+      # Managed by Ansible
+      {% for module in hardening_blacklisted_modules %}
+      install {{ module }} /bin/false
+      {% endfor %}
+    mode: "0644"

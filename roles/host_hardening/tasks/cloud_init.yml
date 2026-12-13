@@ -1,0 +1,43 @@
+---
+# cloud-init runs on every boot and can re-apply the provider's defaults.
+- name: Check for cloud-init
+  ansible.builtin.stat:
+    path: /etc/cloud/cloud.cfg.d
+  register: hardening_cloud_init
+
+- name: Keep cloud-init from undoing the SSH and hostname settings
+  ansible.builtin.copy:
+    dest: /etc/cloud/cloud.cfg.d/99-hardening.cfg
+    content: |
+      # Managed by Ansible
+      ssh_pwauth: false
+      disable_root: true
+      preserve_hostname: true
+    owner: root
+    group: root
+    mode: "0644"
+  when: hardening_cloud_init.stat.exists
+
+- name: List the provider's guest agents
+  ansible.builtin.command:
+    argv:
+      - dpkg-query
+      - -W
+      - '-f=${Package}\n'
+      - qemu-guest-agent
+      - open-vm-tools
+      - hyperv-daemons
+      - cloud-init
+      - cloud-guest-utils
+      - cloud-initramfs-growroot
+  register: hardening_guest_agents
+  changed_when: false
+  failed_when: false
+
+- name: Show installed agents to review
+  ansible.builtin.debug:
+    msg: >-
+      Provider agents and cloud-init pieces installed: {{ hardening_guest_agents.stdout_lines | join(', ') }}.
+      qemu-guest-agent lets the hypervisor run commands in the server, so remove it if you don't
+      use its snapshot or password-reset features.
+  when: hardening_guest_agents.stdout_lines | length > 0

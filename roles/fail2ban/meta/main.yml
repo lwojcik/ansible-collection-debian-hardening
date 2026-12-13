@@ -1,0 +1,10 @@
+---
+galaxy_info:
+  author: Łukasz Wójcik
+  description: Ban addresses that keep failing to log in over SSH.
+  license: MIT
+  min_ansible_version: "2.21"
+  platforms:
+    - name: Debian
+      versions: [trixie]
+dependencies: []

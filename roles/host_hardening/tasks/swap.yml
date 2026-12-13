@@ -1,0 +1,28 @@
+---
+- name: Create the swap file
+  ansible.builtin.command:
+    argv: [fallocate, -l, "{{ hardening_swap_file_size_mb }}M", /swapfile]
+    creates: /swapfile
+
+- name: Restrict access to the swap file
+  ansible.builtin.file:
+    path: /swapfile
+    mode: "0600"
+
+- name: Format the swap file
+  ansible.builtin.command:
+    argv: [mkswap, /swapfile]
+  changed_when: true
+
+- name: Turn on the swap file
+  ansible.builtin.command:
+    argv: [swapon, /swapfile]
+  changed_when: true
+
+- name: Turn on the swap file at boot
+  ansible.posix.mount:
+    path: none
+    src: /swapfile
+    fstype: swap
+    opts: sw
+    state: present

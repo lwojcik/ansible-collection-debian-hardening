@@ -1,0 +1,64 @@
+---
+# What the roles must refuse. tests/molecule.sh runs this outside the JUnit report, which would
+# list the refusals as failed tests.
+- name: Refuse an unexpected listener
+  hosts: all
+  gather_facts: true
+  tasks:
+    - name: Listen on a port that is not allowed
+      ansible.builtin.command:
+        argv: [systemd-run, --unit=test-listener, python3, -m, http.server, "8099"]
+        creates: /run/systemd/transient/test-listener.service
+
+    - name: Wait for it
+      ansible.builtin.wait_for:
+        port: 8099
+
+    - name: Only say so by default
+      ansible.builtin.include_role:
+        name: lwojcik.debian_hardening.auditing
+
+    - name: Try failing on it
+      block:
+        - name: Fail on unexpected listeners
+          ansible.builtin.include_role:
+            name: lwojcik.debian_hardening.auditing
+          vars:
+            hardening_fail_on_unexpected_listeners: true
+      rescue:
+        - name: Note the failure
+          ansible.builtin.set_fact:
+            refused: "{{ ansible_failed_result.msg }}"
+
+    - name: Assert that it was refused for that port
+      ansible.builtin.assert:
+        that: "'8099' in refused"
+
+- name: Refuse changes that would lock you out
+  hosts: all
+  gather_facts: true
+  tasks:
+    - name: Try each change
+      ansible.builtin.include_tasks: tasks/refused.yml
+      loop:
+        - role: ssh
+          expect: could no longer log in
+          vars: {hardening_ssh_login_user: root}
+        - role: ssh
+          expect: no key
+          vars: {hardening_ssh_login_user: nobody}
+        - role: ssh
+          expect: is a port sshd listens on now
+          vars: {hardening_ssh_ports: [2200]}
+        - role: firewall
+          expect: would lock you out
+          vars: {hardening_ssh_ports: [2200]}
+      loop_control:
+        label: "{{ item.role }}: {{ item.expect }}"
+
+- name: Switch the user and port
+  hosts: all
+  gather_facts: true
+  tasks:
+    - name: Run the switch over SSH
+      ansible.builtin.include_tasks: tasks/switch.yml

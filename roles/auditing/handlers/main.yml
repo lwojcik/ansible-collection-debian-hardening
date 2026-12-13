@@ -1,0 +1,13 @@
+---
+- name: Load the hardening audit rules
+  ansible.builtin.command:
+    argv: [augenrules, --load]
+  changed_when: true
+  when: ansible_facts.virtualization_type not in ['docker', 'podman', 'lxc', 'container']
+
+# auditd refuses to be stopped through systemctl, so it is signalled to read its settings again.
+- name: Restart auditd after hardening
+  ansible.builtin.command:
+    argv: [auditctl, --signal, reload]
+  changed_when: true
+  when: ansible_facts.virtualization_type not in ['docker', 'podman', 'lxc', 'container']

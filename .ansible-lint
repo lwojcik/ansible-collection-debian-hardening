@@ -1,0 +1,6 @@
+---
+skip_list:
+  # The variables are prefixed hardening_ across the collection, not after each role.
+  - var-naming[no-role-prefix]
+  # ansible-lint rejects a requires_ansible newer than the versions it knows.
+  - meta-runtime[unsupported-version]

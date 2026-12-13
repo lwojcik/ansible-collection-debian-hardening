@@ -1,0 +1,23 @@
+---
+- name: Set up automatic security updates
+  when: hardening_updates_enabled | bool
+  block:
+    - name: Install unattended-upgrades
+      ansible.builtin.apt:
+        name: unattended-upgrades
+        state: present
+
+    - name: Run unattended-upgrades daily
+      ansible.builtin.copy:
+        dest: /etc/apt/apt.conf.d/20auto-upgrades
+        content: |
+          // Managed by Ansible
+          APT::Periodic::Update-Package-Lists "1";
+          APT::Periodic::Unattended-Upgrade "1";
+        mode: "0644"
+
+    - name: Install security updates only and reboot when needed
+      ansible.builtin.template:
+        src: 52local-unattended-upgrades.j2
+        dest: /etc/apt/apt.conf.d/52local-unattended-upgrades
+        mode: "0644"

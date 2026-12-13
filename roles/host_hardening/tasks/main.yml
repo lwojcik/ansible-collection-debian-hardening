@@ -1,0 +1,37 @@
+---
+# Containers share the host's kernel, so kernel settings and swap are left to the host there.
+- name: Find out whether this is a container
+  ansible.builtin.setup:
+    gather_subset: [min, virtual, hardware]
+
+- name: Harden kernel and network settings
+  ansible.builtin.include_tasks: sysctl.yml
+  when: hardening_sysctl_enabled | bool
+
+- name: Keep logs across reboots and limit their size
+  ansible.builtin.include_tasks: journald.yml
+  when: hardening_journal_max_use | length > 0
+
+- name: Add a swap file
+  ansible.builtin.include_tasks: swap.yml
+  when:
+    - hardening_swap_enabled | bool
+    - hardening_swap_file_size_mb | int > 0
+    - ansible_facts.swaptotal_mb == 0
+    - ansible_facts.virtualization_type not in ['docker', 'podman', 'lxc', 'container']
+
+- name: Harden mounts
+  ansible.builtin.include_tasks: mounts.yml
+  when: hardening_mounts_enabled | bool
+
+- name: Block unneeded kernel modules
+  ansible.builtin.include_tasks: kernel_modules.yml
+  when: hardening_kernel_modules_enabled | bool
+
+- name: Turn off core dumps
+  ansible.builtin.include_tasks: coredump.yml
+  when: hardening_coredump_enabled | bool
+
+- name: Stop cloud-init undoing the hardening
+  ansible.builtin.include_tasks: cloud_init.yml
+  when: hardening_cloud_init_enabled | bool

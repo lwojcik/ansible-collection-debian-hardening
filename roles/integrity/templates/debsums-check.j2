@@ -1,0 +1,16 @@
+#!/bin/sh
+# Managed by Ansible. Writes differences to the journal (tag debsums-check).
+# -s prints only problems; config files are skipped because they change on purpose.
+out=$(/usr/bin/debsums -s 2>&1)
+if [ -z "$out" ]; then
+    logger -t debsums-check -p authpriv.info "no changes"
+{% if hardening_debsums_success_command | length > 0 %}
+    {{ hardening_debsums_success_command }}
+{% endif %}
+    exit 0
+fi
+printf '%s\n' "$out" | logger -t debsums-check -p authpriv.warning
+{% if hardening_debsums_alert_command | length > 0 %}
+printf '%s\n' "$out" | { {{ hardening_debsums_alert_command }}; }
+{% endif %}
+exit 1

@@ -1,0 +1,6 @@
+# Managed by Ansible
+[Unit]
+Description=Check installed files against package checksums
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/debsums-check

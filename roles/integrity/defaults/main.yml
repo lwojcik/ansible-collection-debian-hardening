@@ -1,0 +1,18 @@
+---
+# Each part has its own switch.
+hardening_suid_enabled: true
+hardening_scanners_enabled: true
+
+# SUID programs to strip with dpkg-statoverride (survives package upgrades). The SUID baseline
+# is taken on the first run; set hardening_suid_rebaseline=true on a run to accept changes.
+hardening_suid_strip:
+  - /usr/bin/chfn
+  - /usr/bin/chsh
+hardening_suid_rebaseline: false
+
+# When debsums compares installed files with their package checksums (systemd OnCalendar).
+# Results are in the journal under the tag debsums-check.
+hardening_debsums_calendar: weekly
+# Shell commands for the end of a check. The alert command gets the changed files on its input.
+hardening_debsums_alert_command: ""
+hardening_debsums_success_command: ""

@@ -1,0 +1,15 @@
+---
+# Each part has its own switch.
+# auditd with a small ruleset (changes to auth and SSH files, commands run through sudo).
+hardening_auditd_enabled: true
+# A group that may read the audit log, such as adm for a log shipper. Empty keeps Debian's (root).
+hardening_auditd_log_group: ""
+# Process accounting (acct) and sysstat history.
+hardening_accounting_enabled: true
+# Look at what listens on the network.
+hardening_listeners_enabled: true
+# Fail the play, rather than only say so, when something not listed below listens on a
+# non-loopback address.
+hardening_fail_on_unexpected_listeners: false
+hardening_allowed_listening_tcp_ports: "{{ hardening_ssh_ports | default([22]) }}"
+hardening_allowed_listening_udp_ports: [68]

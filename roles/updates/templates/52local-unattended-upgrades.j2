@@ -1,0 +1,12 @@
+// Managed by Ansible. Overrides 50unattended-upgrades.
+#clear Unattended-Upgrade::Origins-Pattern;
+Unattended-Upgrade::Origins-Pattern {
+    "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";
+};
+Unattended-Upgrade::Remove-Unused-Dependencies "true";
+{% if hardening_updates_mail | length > 0 %}
+Unattended-Upgrade::Mail "{{ hardening_updates_mail }}";
+Unattended-Upgrade::MailReport "on-change";
+{% endif %}
+Unattended-Upgrade::Automatic-Reboot "{{ 'true' if hardening_reboot | bool else 'false' }}";
+Unattended-Upgrade::Automatic-Reboot-Time "{{ hardening_reboot_time }}";

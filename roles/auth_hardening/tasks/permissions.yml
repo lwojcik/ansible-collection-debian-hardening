@@ -1,0 +1,80 @@
+---
+- name: Check for the sshd configuration
+  ansible.builtin.stat:
+    path: /etc/ssh/sshd_config
+  register: hardening_sshd_config
+
+- name: Restrict the sshd configuration file
+  ansible.builtin.file:
+    path: /etc/ssh/sshd_config
+    owner: root
+    group: root
+    mode: "0600"
+  when: hardening_sshd_config.stat.exists
+
+- name: Restrict root's home directory
+  ansible.builtin.file:
+    path: /root
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Check for the GRUB configuration
+  ansible.builtin.stat:
+    path: /boot/grub/grub.cfg
+  register: hardening_grub_cfg
+
+# update-grub (run after kernel upgrades) may reset this; a re-run puts it back.
+- name: Restrict the GRUB configuration to root
+  ansible.builtin.file:
+    path: /boot/grub/grub.cfg
+    owner: root
+    group: root
+    mode: "0600"
+  when: hardening_grub_cfg.stat.exists
+
+- name: Check which cron files exist
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop:
+    - /etc/crontab
+    - /etc/cron.d
+    - /etc/cron.hourly
+    - /etc/cron.daily
+    - /etc/cron.weekly
+    - /etc/cron.monthly
+  register: hardening_cron_paths
+
+- name: Restrict cron files and directories to root
+  ansible.builtin.file:
+    path: "{{ item.item }}"
+    owner: root
+    group: root
+    mode: "{{ '0700' if item.stat.isdir else '0600' }}"
+  loop: "{{ hardening_cron_paths.results | selectattr('stat.exists') | list }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+# An allow file makes cron and at refuse everyone not listed in it. Turn this off if other
+# users need their own crontab; system jobs in /etc/cron.* and systemd timers are not affected.
+- name: Check which of cron and at are installed
+  ansible.builtin.stat:
+    path: "{{ item.path }}"
+  loop:
+    - { path: /usr/sbin/cron, allow: /etc/cron.allow }
+    - { path: /usr/bin/at, allow: /etc/at.allow }
+  register: hardening_scheduler_bins
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: Let only root use cron and at
+  ansible.builtin.copy:
+    dest: "{{ item.item.allow }}"
+    content: "root\n"
+    owner: root
+    group: root
+    mode: "0600"
+  loop: "{{ hardening_scheduler_bins.results | selectattr('stat.exists') | list }}"
+  loop_control:
+    label: "{{ item.item.allow }}"
+  when: hardening_restrict_cron | bool

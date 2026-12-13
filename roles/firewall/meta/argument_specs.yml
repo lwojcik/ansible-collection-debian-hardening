@@ -1,0 +1,67 @@
+---
+argument_specs:
+  main:
+    short_description: A ufw firewall.
+    options:
+      hardening_firewall_enabled:
+        type: bool
+        description: "false makes the role do nothing."
+        default: true
+      hardening_ssh_ports:
+        type: list
+        elements: int
+        description: "Ports the SSH server listens on."
+        default: [22]
+      hardening_firewall_allowed_tcp_ports:
+        type: list
+        elements: int
+        description: "Extra TCP ports open to everyone."
+        default: []
+      hardening_firewall_allowed_udp_ports:
+        type: list
+        elements: int
+        description: "UDP ports open to everyone."
+        default: []
+      hardening_trusted_ips:
+        type: list
+        elements: str
+        description: "Addresses that are never blocked or banned."
+        default: []
+      hardening_firewall_ssh_limit:
+        type: bool
+        description: "Rate-limit new SSH connections."
+        default: true
+      hardening_firewall_logging:
+        type: str
+        description: "ufw log level. Empty keeps ufw's own."
+        default: ""
+      hardening_firewall_restrict_egress:
+        type: bool
+        description: "Drop outgoing connections except to the listed ports."
+        default: false
+      hardening_firewall_allowed_egress_tcp_ports:
+        type: list
+        elements: int
+        description: "Outgoing TCP ports when restricted."
+        default: [80, 443]
+      hardening_firewall_allowed_egress_udp_ports:
+        type: list
+        elements: int
+        description: "Outgoing UDP ports when restricted."
+        default: [53, 123]
+      hardening_firewall_block_metadata:
+        type: bool
+        description: "Block the metadata service for all but root."
+        default: true
+      hardening_firewall_docker:
+        type: bool
+        description: "Make ufw and Docker work together."
+        default: false
+      hardening_firewall_comment_prefix:
+        type: str
+        description: "Starts the comment of every rule."
+        default: "ansible"
+      hardening_ssh_check_lockout:
+        type: bool
+        description: "Stop before a change that would lock you out."
+        default: true

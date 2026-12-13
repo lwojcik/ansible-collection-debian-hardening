@@ -1,0 +1,21 @@
+---
+- name: Forget the last refusal
+  ansible.builtin.set_fact:
+    refused: ""
+
+- name: Try the change
+  block:
+    - name: Run the role
+      ansible.builtin.include_role:
+        name: "lwojcik.debian_hardening.{{ item.role }}"
+      vars:
+        hardening_ssh_ports: "{{ item.vars.hardening_ssh_ports | default([22]) }}"
+        hardening_ssh_login_user: "{{ item.vars.hardening_ssh_login_user | default('operator1') }}"
+  rescue:
+    - name: Note the failure
+      ansible.builtin.set_fact:
+        refused: "{{ ansible_failed_result.msg }}"
+
+- name: Assert that it was refused
+  ansible.builtin.assert:
+    that: item.expect in refused

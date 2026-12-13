@@ -1,0 +1,10 @@
+---
+galaxy_info:
+  author: Łukasz Wójcik
+  description: A ufw firewall through lwojcik.debian_ufw.
+  license: MIT
+  min_ansible_version: "2.21"
+  platforms:
+    - name: Debian
+      versions: [trixie]
+dependencies: []

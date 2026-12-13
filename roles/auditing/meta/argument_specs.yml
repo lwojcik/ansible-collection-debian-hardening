@@ -1,0 +1,34 @@
+---
+argument_specs:
+  main:
+    short_description: Auditing and checks.
+    options:
+      hardening_auditd_enabled:
+        type: bool
+        description: "Set up auditd and its rules."
+        default: true
+      hardening_auditd_log_group:
+        type: str
+        description: "Group that may read the audit log. Empty keeps the default."
+        default: ""
+      hardening_accounting_enabled:
+        type: bool
+        description: "Record process accounting and system statistics."
+        default: true
+      hardening_listeners_enabled:
+        type: bool
+        description: "Check what listens on the network."
+        default: true
+      hardening_fail_on_unexpected_listeners:
+        type: bool
+        description: "Fail when an unlisted port listens publicly."
+        default: false
+      hardening_allowed_listening_tcp_ports:
+        type: list
+        elements: int
+        description: "TCP ports that may listen publicly. Defaults to the SSH ports."
+      hardening_allowed_listening_udp_ports:
+        type: list
+        elements: int
+        description: "UDP ports that may listen publicly."
+        default: [68]

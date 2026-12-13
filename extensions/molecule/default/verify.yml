@@ -1,0 +1,137 @@
+---
+- name: Verify
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Read the files the roles wrote
+      ansible.builtin.slurp:
+        src: "{{ item }}"
+      loop:
+        - /etc/apt/apt.conf.d/52local-unattended-upgrades
+        - /etc/fail2ban/jail.d/sshd.local
+        - /etc/sysctl.d/90-hardening.conf
+        - /etc/sudoers.d/90-hardening
+        - /etc/audit/auditd.conf
+        - /etc/audit/rules.d/90-hardening.rules
+        - /var/lib/hardening/suid-baseline.txt
+        - /etc/login.defs
+      register: files
+
+    - name: Read the state of the system
+      ansible.builtin.command: "{{ item }}"
+      loop:
+        - systemctl is-active fail2ban debsums-check.timer
+        - findmnt -n -o OPTIONS /tmp
+        - findmnt -n -o OPTIONS /dev/shm
+        - findmnt -n -o OPTIONS /proc
+        - id -nG operator1
+        - stat -c '%a %G' /var/log/audit
+        - stat -c '%a' /usr/bin/chfn
+        - cat /etc/cron.allow
+        - sshd -T
+        - ufw status
+        - stat -c '%a %U %G' /usr/bin/su
+        - grep -c '^net/ipv4/conf/.*log_martians' /etc/ufw/sysctl.conf
+      register: state
+      changed_when: false
+      # grep -c exits 1 when it counts nothing.
+      failed_when: state.rc > 1
+
+    - name: Assert that each role did its part
+      vars:
+        contents: "{{ files.results | map(attribute='content') | map('b64decode') | list }}"
+        out: "{{ state.results | map(attribute='stdout') | list }}"
+      ansible.builtin.assert:
+        that:
+          - "'Unattended-Upgrade::Mail \"admin@example.com\";' in contents[0]"
+          - "'Automatic-Reboot-Time \"03:30\";' in contents[0]"
+          - "'port = 22,2222' in contents[1]"
+          - "'203.0.113.7' in contents[1]"
+          - "'kernel.sysrq = 4' in contents[2]"
+          - "'use_pty' in contents[3]"
+          - contents[4] is search('(?m)^log_group = adm')
+          - "'-k sshd' in contents[5]"
+          - "'/usr/bin/su' in contents[6]"
+          - "'/usr/bin/chfn' not in contents[6]"
+          - contents[7] is search('(?m)^UMASK\s+027')
+          - out[0] == 'active\nactive'
+          - "'nosuid' in out[1]"
+          - "'noexec' in out[2]"
+          - "'hidepid=invisible' in out[3] or 'hidepid=2' in out[3]"
+          - "'procview' in out[4]"
+          - out[5] == '750 adm'
+          - out[6] == '755'
+          - out[7] == 'root'
+          - out[10] == '4750 root sudo'
+          - out[11] == '0'
+
+    - name: Assert that SSH is hardened and the firewall is on
+      vars:
+        sshd: "{{ state.results[8].stdout_lines }}"
+        ufw: "{{ state.results[9].stdout }}"
+      ansible.builtin.assert:
+        that:
+          - "'port 22' in sshd"
+          - "'port 2222' in sshd"
+          - "'permitrootlogin no' in sshd"
+          - "'passwordauthentication no' in sshd"
+          - "'allowusers operator1' in sshd"
+          - "'Status: active' in ufw"
+          - ufw is search('22/tcp\\s+LIMIT')
+          - ufw is search('2222/tcp\\s+LIMIT')
+          - ufw is search('8080/tcp\\s+ALLOW')
+          - "'203.0.113.7' in ufw"
+
+    - name: Run the debsums check as the timer does
+      ansible.builtin.systemd_service:
+        name: debsums-check.service
+        state: started
+
+    - name: Change a packaged file
+      ansible.builtin.lineinfile:
+        path: /usr/bin/debsums
+        line: "# changed"
+        insertafter: EOF
+
+    - name: Run the check again
+      ansible.builtin.command: /usr/local/sbin/debsums-check
+      register: changed_check
+      changed_when: false
+      failed_when: false
+
+    - name: Look for what the hooks left
+      ansible.builtin.command: "{{ item }}"
+      loop:
+        - ls /var/log/test-debsums-ok
+        - cat /var/log/test-debsums-alert
+      register: hooks
+      changed_when: false
+
+    - name: Assert that a clean and a failed check ran their commands
+      ansible.builtin.assert:
+        that:
+          - changed_check.rc == 1
+          - "'/usr/bin/debsums' in hooks.results[1].stdout"
+
+    - name: Turn off parts and remove nothing else
+      ansible.builtin.include_role:
+        name: "lwojcik.debian_hardening.{{ item }}"
+      loop: [updates, fail2ban]
+      vars:
+        hardening_updates_enabled: false
+        hardening_fail2ban_enabled: false
+
+    - name: Turn the su restriction off
+      ansible.builtin.include_role:
+        name: lwojcik.debian_hardening.auth_hardening
+      vars:
+        hardening_restrict_su: false
+
+    - name: Read su's permissions again
+      ansible.builtin.command: stat -c '%a %U %G' /usr/bin/su
+      register: su_after
+      changed_when: false
+
+    - name: Assert that su is back to Debian's permissions
+      ansible.builtin.assert:
+        that: su_after.stdout == '4755 root root'

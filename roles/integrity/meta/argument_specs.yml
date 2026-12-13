@@ -1,0 +1,34 @@
+---
+argument_specs:
+  main:
+    short_description: SUID baseline and package file checks.
+    options:
+      hardening_suid_enabled:
+        type: bool
+        description: "Strip unneeded SUID bits and keep a baseline."
+        default: true
+      hardening_scanners_enabled:
+        type: bool
+        description: "Check installed files weekly with debsums."
+        default: true
+      hardening_suid_strip:
+        type: list
+        elements: str
+        description: "Programs that lose their SUID bit."
+        default: ["/usr/bin/chfn", "/usr/bin/chsh"]
+      hardening_suid_rebaseline:
+        type: bool
+        description: "Accept the current SUID programs as the baseline."
+        default: false
+      hardening_debsums_calendar:
+        type: str
+        description: "systemd OnCalendar value of the debsums check."
+        default: "weekly"
+      hardening_debsums_alert_command:
+        type: str
+        description: "Shell command that gets the changed files on its input."
+        default: ""
+      hardening_debsums_success_command:
+        type: str
+        description: "Shell command that runs after a clean check."
+        default: ""

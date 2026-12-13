@@ -1,0 +1,30 @@
+---
+- name: Find out whether this is a container
+  ansible.builtin.setup:
+    gather_subset: [min, virtual]
+
+- name: Check that AppArmor is enabled
+  ansible.builtin.command:
+    argv: [aa-enabled]
+  register: hardening_apparmor
+  changed_when: false
+  failed_when: false
+
+- name: Warn when AppArmor is off
+  ansible.builtin.debug:
+    msg: >-
+      AppArmor isn't enabled ({{ hardening_apparmor.stdout | default('') | trim }}). Check that the
+      apparmor package is installed and the kernel command line in your provider's settings.
+  when: hardening_apparmor.rc != 0
+
+- name: Audit security-relevant changes
+  ansible.builtin.include_tasks: auditd.yml
+  when: hardening_auditd_enabled | bool
+
+- name: Record process accounting and system statistics
+  ansible.builtin.include_tasks: accounting.yml
+  when: hardening_accounting_enabled | bool
+
+- name: Check what listens on the network
+  ansible.builtin.include_tasks: listeners.yml
+  when: hardening_listeners_enabled | bool

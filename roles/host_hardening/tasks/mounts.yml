@@ -1,0 +1,87 @@
+---
+- name: Mount /dev/shm without exec, suid and device files
+  ansible.posix.mount:
+    path: /dev/shm
+    src: tmpfs
+    fstype: tmpfs
+    opts: defaults,nodev,nosuid,noexec
+    state: mounted
+
+- name: Mount /tmp as a tmpfs without suid and device files
+  ansible.posix.mount:
+    path: /tmp
+    src: tmpfs
+    fstype: tmpfs
+    opts: "defaults,nodev,nosuid{{ ',noexec' if hardening_tmp_noexec else '' }},size={{ hardening_tmp_size }},mode=1777"
+    state: mounted
+
+- name: Mount /var/tmp without suid and device files
+  ansible.posix.mount:
+    path: /var/tmp
+    src: /var/tmp
+    fstype: none
+    opts: "bind,nodev,nosuid{{ ',noexec' if hardening_tmp_noexec else '' }}"
+    state: mounted
+  register: hardening_var_tmp_mount
+
+# A bind mount ignores its options until it is remounted.
+- name: Apply the options to the /var/tmp bind mount  # noqa: no-handler
+  ansible.builtin.command:
+    argv: [mount, -o, "remount,bind,nodev,nosuid{{ ',noexec' if hardening_tmp_noexec else '' }}", /var/tmp]
+  when: hardening_var_tmp_mount is changed
+  changed_when: true
+
+- name: Hide other users' processes
+  when: hardening_proc_hidepid | bool
+  block:
+    # Members of this group still see all processes. systemd-logind needs it to keep working.
+    - name: Create the group that may see all processes
+      ansible.builtin.group:
+        name: procview
+        system: true
+      register: hardening_procview_group
+
+    - name: Let the chosen users see all processes
+      ansible.builtin.user:
+        name: "{{ item }}"
+        groups: procview
+        append: true
+      loop: "{{ hardening_proc_group_members }}"
+
+    - name: Create the systemd-logind drop-in directory
+      ansible.builtin.file:
+        path: /etc/systemd/system/systemd-logind.service.d
+        state: directory
+        mode: "0755"
+
+    - name: Let systemd-logind see all processes
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/systemd-logind.service.d/90-procview.conf
+        content: |
+          # Managed by Ansible
+          [Service]
+          SupplementaryGroups=procview
+        mode: "0644"
+      register: hardening_logind_dropin
+
+    - name: Mount /proc with hidepid=2
+      ansible.posix.mount:
+        path: /proc
+        src: proc
+        fstype: proc
+        opts: "defaults,hidepid=2,gid={{ hardening_procview_group.gid }}"
+        state: present
+      register: hardening_proc_fstab
+
+    - name: Apply hidepid to the running system  # noqa: no-handler
+      ansible.builtin.command:
+        argv: [mount, -o, "remount,hidepid=2,gid={{ hardening_procview_group.gid }}", /proc]
+      when: hardening_proc_fstab is changed
+      changed_when: true
+
+    - name: Restart systemd-logind with the new group  # noqa: no-handler
+      ansible.builtin.systemd_service:
+        name: systemd-logind
+        daemon_reload: true
+        state: restarted
+      when: hardening_logind_dropin is changed

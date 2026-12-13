@@ -1,0 +1,49 @@
+---
+# Each part has its own switch.
+hardening_sysctl_enabled: true
+hardening_swap_enabled: true
+hardening_mounts_enabled: true
+hardening_kernel_modules_enabled: true
+hardening_coredump_enabled: true
+hardening_cloud_init_enabled: true
+
+# More sysctl settings, or other values for the role's own:
+#   {kernel.sysrq: 4}
+hardening_sysctl_extra: {}
+# Stop IPv6 router advertisements. Leave off unless your provider uses static IPv6 addresses.
+hardening_ignore_router_advertisements: false
+
+# Swap file size in MB, created when the server has no swap. Default: as much as RAM (at most 2 GB)
+# on servers with up to 4 GB RAM.
+hardening_swap_file_size_mb: "{{ [ansible_facts.memtotal_mb, 2048] | min if ansible_facts.memtotal_mb <= 4096 else 0 }}"
+
+# Largest size of the journal, which is kept across reboots. Empty leaves journald alone.
+hardening_journal_max_use: 500M
+
+# /tmp is a tmpfs capped at this size (it counts against RAM). noexec can break installers
+# and some Docker or apt hooks, so it is off by default.
+hardening_tmp_size: 1G
+hardening_tmp_noexec: false
+
+# Hide other users' processes in /proc. Members of the procview group and systemd-logind still
+# see them. Turn off if a monitoring agent needs to see every process.
+hardening_proc_hidepid: true
+# Existing users to add to the procview group, such as your admin user.
+hardening_proc_group_members: []
+
+# Kernel modules a server doesn't need; each gets `install <module> /bin/false`.
+hardening_blacklisted_modules:
+  - cramfs
+  - freevxfs
+  - jffs2
+  - hfs
+  - hfsplus
+  - udf
+  - dccp
+  - sctp
+  - rds
+  - tipc
+  - usb-storage
+  - firewire-core
+  - bluetooth
+  - thunderbolt

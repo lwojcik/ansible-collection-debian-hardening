@@ -1,0 +1,33 @@
+---
+- name: Install the rollback script
+  ansible.builtin.copy:
+    src: ssh-rollback
+    dest: /usr/local/sbin/ssh-rollback
+    mode: "0700"
+
+- name: Create the backup directory
+  ansible.builtin.file:
+    path: /var/backups/ssh-switch
+    state: directory
+    mode: "0700"
+
+- name: Back up the SSH configuration
+  ansible.builtin.command:
+    argv: [tar, -cpf, /var/backups/ssh-switch/etc-ssh.tar, -C, /, etc/ssh]
+  changed_when: false
+
+- name: Clear a timer left by an earlier run  # noqa: command-instead-of-module
+  ansible.builtin.shell: |
+    systemctl stop ssh-rollback.timer ssh-rollback.service 2>/dev/null
+    systemctl reset-failed ssh-rollback.timer ssh-rollback.service 2>/dev/null
+    true
+  changed_when: false
+
+- name: Start the rollback timer
+  ansible.builtin.command:
+    argv:
+      - systemd-run
+      - --unit=ssh-rollback
+      - "--on-active={{ hardening_ssh_switch_rollback_minutes }}min"
+      - /usr/local/sbin/ssh-rollback
+  changed_when: false

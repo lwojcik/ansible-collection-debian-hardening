@@ -1,0 +1,9 @@
+---
+# false makes the role do nothing.
+hardening_updates_enabled: true
+# Reboot when an update needs it, at this time of the server's clock.
+hardening_reboot: true
+hardening_reboot_time: "04:00"
+# Mail a report here when something was installed or failed. Needs a `mail` command on the server.
+# Empty sends none.
+hardening_updates_mail: ""

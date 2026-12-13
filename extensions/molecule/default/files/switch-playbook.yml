@@ -1,0 +1,17 @@
+---
+- name: Switch the user and port over SSH
+  hosts: target
+  become: true
+  vars:
+    hardening_ssh_ports: [2222]
+    hardening_ssh_allow_users: [switcher]
+    hardening_ssh_switch: true
+    hardening_ssh_switch_user: switcher
+  roles:
+    - lwojcik.debian_hardening.ssh
+  post_tasks:
+    - name: Assert that the connection moved
+      ansible.builtin.assert:
+        that:
+          - ansible_user == 'switcher'
+          - ansible_port | int == 2222

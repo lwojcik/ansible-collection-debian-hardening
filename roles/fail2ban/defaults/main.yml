@@ -1,0 +1,10 @@
+---
+# false makes the role do nothing.
+hardening_fail2ban_enabled: true
+hardening_fail2ban_bantime: 1h
+hardening_fail2ban_findtime: 10m
+hardening_fail2ban_maxretry: 3
+# Never banned, besides the server itself.
+hardening_trusted_ips: []
+# The ports your SSH server listens on.
+hardening_ssh_ports: [22]

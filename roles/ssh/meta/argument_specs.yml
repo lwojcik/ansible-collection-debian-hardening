@@ -1,0 +1,77 @@
+---
+argument_specs:
+  main:
+    short_description: Hardened SSH server settings.
+    options:
+      hardening_ssh_enabled:
+        type: bool
+        description: "false makes the role do nothing."
+        default: true
+      hardening_ssh_ports:
+        type: list
+        elements: int
+        description: "Ports the SSH server listens on."
+        default: [22]
+      hardening_ssh_allow_users:
+        type: list
+        elements: str
+        description: "Users who may log in. Empty allows every user."
+        default: []
+      hardening_ssh_permit_root_login:
+        type: bool
+        description: "Let root log in with a key."
+        default: false
+      hardening_ssh_password_authentication:
+        type: bool
+        description: "Allow password logins."
+        default: false
+      hardening_ssh_key_types:
+        type: list
+        elements: str
+        description: "Accepted public key algorithms."
+        default: [ssh-ed25519, sk-ssh-ed25519@openssh.com]
+      hardening_ssh_allow_tcp_forwarding:
+        type: str
+        description: "no, local or yes."
+        default: "no"
+      hardening_ssh_max_sessions:
+        type: int
+        description: "Sessions per connection."
+        default: 2
+      hardening_ssh_banner:
+        type: str
+        description: "Text shown before login."
+        default: ""
+      hardening_ssh_check_lockout:
+        type: bool
+        description: "Stop before a change that would lock you out."
+        default: true
+      hardening_ssh_login_user:
+        type: str
+        description: "The user you log in as. Empty takes the one Ansible connects with."
+        default: ""
+      hardening_ssh_switch:
+        type: bool
+        description: "Move the connection to another user and port in this run."
+        default: false
+      hardening_ssh_switch_user:
+        type: str
+        description: "The user to connect as afterwards."
+        default: ""
+      hardening_ssh_switch_private_key:
+        type: str
+        description: "Private key for that user."
+        default: ""
+      hardening_ssh_switch_become_password:
+        type: str
+        description: "The sudo password of that user. Asked for when needed."
+        default: ""
+        no_log: true
+      hardening_ssh_switch_rollback_minutes:
+        type: int
+        description: "Minutes before an unfinished switch is rolled back."
+        default: 10
+      hardening_ssh_switch_firewall:
+        type: bool
+        description: "Open both ports with the firewall role during the switch."
+        default: true

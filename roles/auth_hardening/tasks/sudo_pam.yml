@@ -1,0 +1,115 @@
+---
+- name: Install sudo
+  ansible.builtin.apt:
+    name: sudo
+    state: present
+
+- name: Harden sudo
+  ansible.builtin.copy:
+    dest: /etc/sudoers.d/90-hardening
+    content: |
+      # Managed by Ansible
+      Defaults use_pty
+      Defaults logfile="/var/log/sudo.log"
+      Defaults timestamp_timeout=5
+      Defaults passwd_tries=3
+    mode: "0440"
+    owner: root
+    group: root
+    validate: visudo -cf %s
+
+- name: Check for /etc/pam.d/su
+  ansible.builtin.stat:
+    path: /etc/pam.d/su
+  register: hardening_pam_su
+
+- name: Let only members of the sudo group use su
+  ansible.builtin.lineinfile:
+    path: /etc/pam.d/su
+    regexp: '^#?\s*auth\s+required\s+pam_wheel\.so'
+    line: auth       required   pam_wheel.so use_uid group=sudo
+  when:
+    - hardening_restrict_su | bool
+    - hardening_pam_su.stat.exists
+
+# pam_wheel refuses the others, and the mode keeps them from starting this SUID program at all.
+- name: Look for an override of su's permissions
+  ansible.builtin.command:
+    argv: [dpkg-statoverride, --list, /usr/bin/su]
+  register: hardening_su_override
+  changed_when: false
+  # Exits 1 when there is none.
+  failed_when: hardening_su_override.rc > 1
+
+- name: Let only root and the sudo group run su
+  when:
+    - hardening_restrict_su | bool
+    - hardening_su_override.stdout != 'root sudo 4750 /usr/bin/su'
+  block:
+    - name: Remove another override of su
+      ansible.builtin.command:
+        argv: [dpkg-statoverride, --remove, /usr/bin/su]
+      changed_when: true
+      when: hardening_su_override.rc == 0
+
+    - name: Override su's permissions
+      ansible.builtin.command:
+        argv: [dpkg-statoverride, --update, --add, root, sudo, "4750", /usr/bin/su]
+      changed_when: true
+
+- name: Undo the su restriction
+  when:
+    - not hardening_restrict_su | bool
+    - hardening_su_override.stdout == 'root sudo 4750 /usr/bin/su'
+  block:
+    - name: Remove the override of su
+      ansible.builtin.command:
+        argv: [dpkg-statoverride, --remove, /usr/bin/su]
+      changed_when: true
+
+    - name: Restore Debian's permissions of su
+      ansible.builtin.file:
+        path: /usr/bin/su
+        owner: root
+        group: root
+        mode: "4755"
+
+    - name: Let su ignore groups again
+      ansible.builtin.lineinfile:
+        path: /etc/pam.d/su
+        regexp: '^auth\s+required\s+pam_wheel\.so use_uid group=sudo$'
+        line: "# auth       required   pam_wheel.so"
+        backrefs: true
+
+- name: Set the default umask for new files
+  ansible.builtin.lineinfile:
+    path: /etc/login.defs
+    regexp: '^\s*UMASK\s'
+    line: "UMASK           {{ hardening_umask }}"
+
+- name: Close idle login shells
+  ansible.builtin.copy:
+    dest: /etc/profile.d/90-timeout.sh
+    content: |
+      # Managed by Ansible
+      readonly TMOUT={{ hardening_shell_timeout }}
+      export TMOUT
+    mode: "0644"
+  when: hardening_shell_timeout | int > 0
+
+- name: Remove the idle shell timeout
+  ansible.builtin.file:
+    path: /etc/profile.d/90-timeout.sh
+    state: absent
+  when: hardening_shell_timeout | int == 0
+
+- name: Find accounts with an empty password
+  ansible.builtin.command:
+    argv: [awk, '-F:', '$2 == "" {print $1}', /etc/shadow]
+  register: hardening_empty_passwords
+  changed_when: false
+
+- name: Fail when an account has an empty password
+  ansible.builtin.assert:
+    that: hardening_empty_passwords.stdout | trim == ''
+    fail_msg: "Accounts with an empty password: {{ hardening_empty_passwords.stdout_lines | join(', ') }}. Lock them with `passwd -l <name>`."

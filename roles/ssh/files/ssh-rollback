@@ -1,0 +1,17 @@
+#!/bin/sh
+# A timer runs this only when a run stops between changing SSH and confirming that the new
+# settings work. It restores /etc/ssh from the backup taken before the change and turns ufw off,
+# so that you can log in again.
+set -u
+backup=/var/backups/ssh-switch/etc-ssh.tar
+logger -t ssh-rollback "The SSH switch did not finish in time: rolling back SSH and firewall changes"
+if [ -f "$backup" ]; then
+    tmp=$(mktemp -d)
+    if tar -xpf "$backup" -C "$tmp"; then
+        rm -rf /etc/ssh
+        mv "$tmp/etc/ssh" /etc/ssh
+    fi
+    rm -rf "$tmp"
+fi
+ufw --force disable >/dev/null 2>&1 || true
+systemctl restart ssh.service

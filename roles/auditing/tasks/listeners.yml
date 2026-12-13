@@ -1,0 +1,49 @@
+---
+- name: Install ss
+  ansible.builtin.apt:
+    name: iproute2
+    state: present
+
+- name: List listening sockets
+  ansible.builtin.command:
+    argv: [ss, -H, -tuln]
+  register: hardening_ss
+  changed_when: false
+
+# Loopback and link-local addresses aren't reachable from outside, so they're ignored.
+- name: Find unexpected public listeners
+  ansible.builtin.set_fact:
+    hardening_unexpected_listeners_json: >-
+      {% set ns = namespace(bad=[]) %}
+      {% for line in hardening_ss.stdout_lines %}
+      {% set fields = line.split() %}
+      {% set host = fields[4].rsplit(':', 1)[0] %}
+      {% set port = fields[4].rsplit(':', 1)[1] | int %}
+      {% set allowed = (hardening_allowed_listening_tcp_ports if fields[0] == 'tcp'
+      else hardening_allowed_listening_udp_ports) | map('int') | list %}
+      {% if not (host.startswith('127.') or host.startswith('[::1]') or host.startswith('[fe80')) and port not in allowed %}
+      {% set ns.bad = ns.bad + [line | trim] %}
+      {% endif %}
+      {% endfor %}
+      {{ ns.bad | to_json }}
+
+- name: Read the list of unexpected listeners
+  ansible.builtin.set_fact:
+    hardening_unexpected_listeners: "{{ hardening_unexpected_listeners_json | trim | from_json }}"
+
+- name: Fail when something unexpected listens publicly
+  ansible.builtin.assert:
+    that: hardening_unexpected_listeners | length == 0
+    fail_msg: |-
+      Unexpected listening sockets (Netid State Recv-Q Send-Q Local Peer):
+      {{ hardening_unexpected_listeners | join('\n') }}
+      Stop or remove the service, add its port to hardening_allowed_listening_tcp_ports or
+      _udp_ports, or set hardening_fail_on_unexpected_listeners: false.
+  when: hardening_fail_on_unexpected_listeners | bool
+
+- name: Show unexpected listeners
+  ansible.builtin.debug:
+    msg: "{{ hardening_unexpected_listeners }}"
+  when:
+    - not hardening_fail_on_unexpected_listeners | bool
+    - hardening_unexpected_listeners | length > 0

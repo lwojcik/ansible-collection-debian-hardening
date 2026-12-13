@@ -1,0 +1,78 @@
+---
+# SUID programs run as root whatever the caller is, so a new one is worth a look.
+- name: Remove SUID from programs a server doesn't need
+  ansible.builtin.command:
+    argv: [dpkg-statoverride, --update, --add, root, root, "0755", "{{ item }}"]
+  # dpkg-statoverride fails when the override exists or the file is missing; both are fine.
+  register: hardening_suid_strip_result
+  changed_when: hardening_suid_strip_result.rc == 0
+  failed_when: false
+  loop: "{{ hardening_suid_strip }}"
+  when: hardening_suid_strip | length > 0
+
+- name: Find programs with the SUID bit
+  ansible.builtin.command:
+    # Container image layers hold their own SUID binaries (mount, su, passwd...) that never run on the host.
+    argv:
+      - find
+      - /
+      - -xdev
+      - "("
+      - -path
+      - /var/lib/docker
+      - -o
+      - -path
+      - /var/lib/containerd
+      - ")"
+      - -prune
+      - -o
+      - -type
+      - f
+      - -perm
+      - -4000
+      - -print
+  register: hardening_suid_found
+  changed_when: false
+  # find exits 1 when it can't read something; the list it printed is still usable.
+  failed_when: hardening_suid_found.rc > 1
+
+- name: Check for a SUID baseline
+  ansible.builtin.stat:
+    path: /var/lib/hardening/suid-baseline.txt
+  register: hardening_suid_baseline
+
+- name: Read the SUID baseline
+  ansible.builtin.slurp:
+    src: /var/lib/hardening/suid-baseline.txt
+  register: hardening_suid_baseline_content
+  when: hardening_suid_baseline.stat.exists
+
+- name: Compare with the baseline
+  ansible.builtin.set_fact:
+    hardening_suid_new: >-
+      {{ hardening_suid_found.stdout_lines | difference((hardening_suid_baseline_content.content | b64decode).splitlines()) }}
+    hardening_suid_gone: >-
+      {{ (hardening_suid_baseline_content.content | b64decode).splitlines() | difference(hardening_suid_found.stdout_lines) }}
+  when: hardening_suid_baseline.stat.exists
+
+- name: Warn about SUID programs that differ from the baseline
+  ansible.builtin.debug:
+    msg: >-
+      SUID programs differ from the baseline. New: {{ hardening_suid_new }}. Gone: {{ hardening_suid_gone }}.
+      Check them, then accept with -e hardening_suid_rebaseline=true.
+  when:
+    - hardening_suid_baseline.stat.exists
+    - hardening_suid_new | length > 0 or hardening_suid_gone | length > 0
+
+- name: Create the baseline directory
+  ansible.builtin.file:
+    path: /var/lib/hardening
+    state: directory
+    mode: "0700"
+
+- name: Record the SUID baseline
+  ansible.builtin.copy:
+    dest: /var/lib/hardening/suid-baseline.txt
+    content: "{{ hardening_suid_found.stdout_lines | sort | join('\n') }}\n"
+    mode: "0600"
+  when: not hardening_suid_baseline.stat.exists or hardening_suid_rebaseline | bool

@@ -1,0 +1,18 @@
+---
+- name: Check that a user to switch to is named
+  ansible.builtin.assert:
+    that: hardening_ssh_switch_user | length > 0
+    fail_msg: Set hardening_ssh_switch_user to the user you connect as afterwards.
+    quiet: true
+
+# ansible_host, ansible_user and ansible_port must describe the connection this run started with.
+- name: Note the connection to move from
+  ansible.builtin.set_fact:
+    hardening_ssh_old_user: "{{ ansible_user | default(lookup('ansible.builtin.env', 'USER')) }}"
+    hardening_ssh_old_port: "{{ ansible_port | default(22) | int }}"
+
+- name: Note whether it has to change
+  ansible.builtin.set_fact:
+    hardening_ssh_switch_needed: >-
+      {{ hardening_ssh_old_user != hardening_ssh_switch_user
+      or hardening_ssh_old_port | int not in hardening_ssh_ports | map('int') }}

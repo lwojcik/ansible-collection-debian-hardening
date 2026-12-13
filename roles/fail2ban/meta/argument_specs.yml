@@ -1,0 +1,31 @@
+---
+argument_specs:
+  main:
+    short_description: An sshd jail for fail2ban.
+    options:
+      hardening_fail2ban_enabled:
+        type: bool
+        description: "false makes the role do nothing."
+        default: true
+      hardening_fail2ban_bantime:
+        type: str
+        description: "How long an address stays banned."
+        default: "1h"
+      hardening_fail2ban_findtime:
+        type: str
+        description: "Window in which failures are counted."
+        default: "10m"
+      hardening_fail2ban_maxretry:
+        type: int
+        description: "Failures before a ban."
+        default: 3
+      hardening_trusted_ips:
+        type: list
+        elements: str
+        description: "Addresses that are never blocked or banned."
+        default: []
+      hardening_ssh_ports:
+        type: list
+        elements: int
+        description: "Ports the SSH server listens on."
+        default: [22]

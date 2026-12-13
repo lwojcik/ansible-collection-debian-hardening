@@ -1,0 +1,8 @@
+---
+- name: Harden sudo, su and login defaults
+  ansible.builtin.include_tasks: sudo_pam.yml
+  when: hardening_sudo_pam_enabled | bool
+
+- name: Fix permissions on sensitive files
+  ansible.builtin.include_tasks: permissions.yml
+  when: hardening_permissions_enabled | bool

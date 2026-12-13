@@ -1,0 +1,17 @@
+---
+- name: Create the journald drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/journald.conf.d
+    state: directory
+    mode: "0755"
+
+- name: Keep logs across reboots and limit their size
+  ansible.builtin.copy:
+    dest: /etc/systemd/journald.conf.d/90-hardening.conf
+    content: |
+      # Managed by Ansible
+      [Journal]
+      Storage=persistent
+      SystemMaxUse={{ hardening_journal_max_use }}
+    mode: "0644"
+  notify: Restart journald after hardening

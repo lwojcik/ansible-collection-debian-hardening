@@ -1,0 +1,25 @@
+---
+# Core dumps can contain keys and passwords from process memory.
+- name: Create the coredump drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/coredump.conf.d
+    state: directory
+    mode: "0755"
+
+- name: Turn off core dumps from systemd
+  ansible.builtin.copy:
+    dest: /etc/systemd/coredump.conf.d/90-hardening.conf
+    content: |
+      # Managed by Ansible
+      [Coredump]
+      Storage=none
+      ProcessSizeMax=0
+    mode: "0644"
+
+- name: Turn off core dumps for login sessions
+  ansible.builtin.copy:
+    dest: /etc/security/limits.d/90-core.conf
+    content: |
+      # Managed by Ansible
+      * hard core 0
+    mode: "0644"

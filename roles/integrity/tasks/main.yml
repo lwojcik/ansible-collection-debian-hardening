@@ -1,0 +1,9 @@
+---
+- name: Install debsums and check installed files
+  ansible.builtin.include_tasks: scanners.yml
+  when: hardening_scanners_enabled | bool
+
+# Last, so that the baseline holds what the steps above installed.
+- name: Strip unneeded SUID bits and record the SUID baseline
+  ansible.builtin.include_tasks: suid.yml
+  when: hardening_suid_enabled | bool

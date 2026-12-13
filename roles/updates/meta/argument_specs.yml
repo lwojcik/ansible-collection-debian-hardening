@@ -1,0 +1,21 @@
+---
+argument_specs:
+  main:
+    short_description: Automatic security updates.
+    options:
+      hardening_updates_enabled:
+        type: bool
+        description: "false makes the role do nothing."
+        default: true
+      hardening_reboot:
+        type: bool
+        description: "Reboot when an update needs it."
+        default: true
+      hardening_reboot_time:
+        type: str
+        description: "Time of day for that reboot."
+        default: "04:00"
+      hardening_updates_mail:
+        type: str
+        description: "Address for reports of installed or failed updates. Empty sends none."
+        default: ""

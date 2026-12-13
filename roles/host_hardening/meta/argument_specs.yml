@@ -1,0 +1,65 @@
+---
+argument_specs:
+  main:
+    short_description: Kernel, mount and boot hardening.
+    options:
+      hardening_sysctl_enabled:
+        type: bool
+        description: "Apply the kernel and network settings."
+        default: true
+      hardening_swap_enabled:
+        type: bool
+        description: "Add a swap file where there is no swap."
+        default: true
+      hardening_mounts_enabled:
+        type: bool
+        description: "Harden /dev/shm, /tmp, /var/tmp and /proc."
+        default: true
+      hardening_kernel_modules_enabled:
+        type: bool
+        description: "Block unneeded kernel modules."
+        default: true
+      hardening_coredump_enabled:
+        type: bool
+        description: "Turn off core dumps."
+        default: true
+      hardening_cloud_init_enabled:
+        type: bool
+        description: "Keep cloud-init from undoing SSH and hostname settings."
+        default: true
+      hardening_sysctl_extra:
+        type: dict
+        description: "More sysctl settings, or other values for the role's own."
+        default: {}
+      hardening_ignore_router_advertisements:
+        type: bool
+        description: "Stop IPv6 router advertisements."
+        default: false
+      hardening_swap_file_size_mb:
+        type: int
+        description: "Swap file size in MB; 0 for none."
+      hardening_journal_max_use:
+        type: str
+        description: "Largest size of the journal. Empty leaves journald alone."
+        default: "500M"
+      hardening_tmp_size:
+        type: str
+        description: "Size cap of the /tmp tmpfs."
+        default: "1G"
+      hardening_tmp_noexec:
+        type: bool
+        description: "Mount /tmp and /var/tmp noexec."
+        default: false
+      hardening_proc_hidepid:
+        type: bool
+        description: "Hide other users' processes in /proc."
+        default: true
+      hardening_proc_group_members:
+        type: list
+        elements: str
+        description: "Users that still see every process."
+        default: []
+      hardening_blacklisted_modules:
+        type: list
+        elements: str
+        description: "Kernel modules to block."

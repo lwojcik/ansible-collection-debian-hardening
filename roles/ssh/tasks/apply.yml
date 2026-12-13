@@ -1,0 +1,39 @@
+---
+- name: Write the login banner
+  ansible.builtin.copy:
+    dest: "{{ item }}"
+    content: "{{ hardening_ssh_banner }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: [/etc/issue.net, /etc/issue]
+  when: hardening_ssh_banner | length > 0
+
+# Port lines add up, so the ones outside the drop-in would keep old ports open.
+- name: Remove Port lines from the main sshd_config
+  ansible.builtin.replace:
+    path: /etc/ssh/sshd_config
+    regexp: '^(\s*Port\s)'
+    replace: '#\1'
+    validate: sshd -t -f %s
+  register: hardening_ssh_main_config
+
+- name: Write the SSH settings
+  ansible.builtin.template:
+    src: sshd_config.j2
+    dest: /etc/ssh/sshd_config.d/01-hardening.conf
+    mode: "0644"
+    validate: sshd -t -f %s
+  register: hardening_ssh_dropin
+
+- name: Check the complete sshd configuration
+  ansible.builtin.command:
+    argv: [sshd, -t]
+  changed_when: false
+
+# Restarted right away, so that the other roles see the new ports.
+- name: Restart sshd  # noqa: no-handler
+  ansible.builtin.systemd_service:
+    name: ssh
+    state: restarted
+  when: hardening_ssh_dropin is changed or hardening_ssh_main_config is changed

@@ -1,0 +1,36 @@
+---
+- name: Install auditd
+  ansible.builtin.apt:
+    name: auditd
+    state: present
+
+- name: Write the audit rules
+  ansible.builtin.template:
+    src: audit.rules.j2
+    dest: /etc/audit/rules.d/90-hardening.rules
+    mode: "0640"
+  notify: Load the hardening audit rules
+
+- name: Let the chosen group read the audit log
+  ansible.builtin.lineinfile:
+    path: /etc/audit/auditd.conf
+    regexp: '^log_group\s*='
+    line: "log_group = {{ hardening_auditd_log_group }}"
+  notify: Restart auditd after hardening
+  when: hardening_auditd_log_group | length > 0
+
+- name: Let the chosen group enter the audit log directory
+  ansible.builtin.file:
+    path: /var/log/audit
+    owner: root
+    group: "{{ hardening_auditd_log_group }}"
+    mode: "0750"
+  when: hardening_auditd_log_group | length > 0
+
+# The kernel's audit log belongs to the host, so a container cannot run auditd.
+- name: Start auditd
+  ansible.builtin.systemd_service:
+    name: auditd
+    enabled: true
+    state: started
+  when: ansible_facts.virtualization_type not in ['docker', 'podman', 'lxc', 'container']

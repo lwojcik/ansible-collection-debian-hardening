@@ -1,0 +1,51 @@
+---
+- name: Harden the SSH server
+  when: hardening_ssh_enabled | bool
+  block:
+    - name: Install the SSH server
+      ansible.builtin.apt:
+        name: openssh-server
+        state: present
+
+    - name: Create the ed25519 host key
+      ansible.builtin.command:
+        argv: [ssh-keygen, -q, -t, ed25519, -N, "", -f, /etc/ssh/ssh_host_ed25519_key]
+        creates: /etc/ssh/ssh_host_ed25519_key
+
+    - name: Check whether sshd uses socket activation
+      ansible.builtin.command:
+        argv: [systemctl, is-enabled, ssh.socket]
+      register: hardening_ssh_socket
+      changed_when: false
+      failed_when: false
+
+    # With ssh.socket the port comes from the socket unit and Port is ignored.
+    - name: Run sshd as a normal service
+      ansible.builtin.shell: systemctl disable --now ssh.socket && systemctl enable --now ssh.service  # noqa: command-instead-of-module
+      when: hardening_ssh_socket.stdout | trim == 'enabled'
+      changed_when: true
+
+    - name: Start sshd
+      ansible.builtin.systemd_service:
+        name: ssh
+        enabled: true
+        state: started
+
+    - name: Work out whether there is anything to switch
+      ansible.builtin.include_tasks: needed.yml
+      when: hardening_ssh_switch | bool
+
+    # Once connected as that user on that port, the role applies the settings as it does without the switch.
+    - name: Check that the change won't lock you out
+      ansible.builtin.include_tasks: lockout.yml
+      when:
+        - not (hardening_ssh_switch | bool and hardening_ssh_switch_needed)
+        - hardening_ssh_check_lockout | bool
+
+    - name: Apply the SSH settings
+      ansible.builtin.include_tasks: apply.yml
+      when: not (hardening_ssh_switch | bool and hardening_ssh_switch_needed)
+
+    - name: Switch the connection to the new user and port
+      ansible.builtin.include_tasks: switch.yml
+      when: hardening_ssh_switch | bool and hardening_ssh_switch_needed

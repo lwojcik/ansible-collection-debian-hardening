@@ -1,0 +1,45 @@
+---
+# false makes the role do nothing.
+hardening_ssh_enabled: true
+
+# The ports sshd listens on, also used by the firewall and fail2ban roles. To move to another
+# port, first list both, run, connect on the new one, then remove the old one.
+hardening_ssh_ports: [22]
+# Users who may log in. Empty lets every user with a key in.
+hardening_ssh_allow_users: []
+# false refuses root logins; true allows them with a key.
+hardening_ssh_permit_root_login: false
+hardening_ssh_password_authentication: false
+# Public key types accepted for logins. Add rsa-sha2-512 and rsa-sha2-256 for RSA keys.
+hardening_ssh_key_types: [ssh-ed25519, sk-ssh-ed25519@openssh.com]
+# "no", "local" or "yes". "local" allows `ssh -L` tunnels.
+hardening_ssh_allow_tcp_forwarding: "no"
+# Sessions per connection (sshd's default is 10).
+hardening_ssh_max_sessions: 2
+# Text shown before login. Empty shows none.
+hardening_ssh_banner: ""
+
+# Stop before changing anything that would lock you out: the login user must still be allowed
+# and have an accepted key, and one of the ports must be one sshd listens on now.
+hardening_ssh_check_lockout: true
+# The user you log in as. Empty takes the one Ansible connects with.
+hardening_ssh_login_user: ""
+
+# Move the connection to another user and port in this run, with a rollback timer and login tests
+# from the machine you run Ansible on. The user must exist, have your key and be able to use sudo,
+# and the play needs `become: true`.
+hardening_ssh_switch: false
+# The user to connect as afterwards.
+hardening_ssh_switch_user: ""
+# Private key for that user. Empty uses your default keys or the SSH agent.
+hardening_ssh_switch_private_key: ""
+# The user's sudo password. Asked for when sudo needs one and this is empty.
+hardening_ssh_switch_become_password: ""
+# If the run stops before the new login works, a timer restores /etc/ssh and turns ufw off.
+hardening_ssh_switch_rollback_minutes: 10
+# Open both ports with the firewall role during the switch. false if you manage the firewall.
+hardening_ssh_switch_firewall: true
+
+# Set by the user and port switch, to keep the old port open meanwhile. A variable of its own, so
+# that hardening_ssh_ports set with -e does not override it.
+hardening_ssh_extra_ports: []

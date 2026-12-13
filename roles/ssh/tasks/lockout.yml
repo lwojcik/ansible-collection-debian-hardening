@@ -1,0 +1,62 @@
+---
+- name: Read the current sshd settings
+  ansible.builtin.command:
+    argv: [sshd, -T]
+  register: hardening_ssh_current
+  changed_when: false
+
+- name: Check that a port sshd listens on now stays
+  ansible.builtin.assert:
+    that: >-
+      hardening_ssh_current.stdout_lines | select('match', 'port ') | map('split') | map('last') | map('int')
+      | intersect((hardening_ssh_ports + hardening_ssh_extra_ports) | map('int')) | length > 0
+    fail_msg: >-
+      None of hardening_ssh_ports ({{ hardening_ssh_ports | join(', ') }}) is a port sshd listens on now.
+      Add the current one, run, connect on the new port, then remove the old one.
+    quiet: true
+
+- name: Find out who is logged in
+  ansible.builtin.setup:
+    gather_subset: [min]
+
+- name: Note the login user
+  ansible.builtin.set_fact:
+    hardening_ssh_checked_user: >-
+      {{ hardening_ssh_login_user or ansible_facts.env.SUDO_USER | default(ansible_facts.user_id) }}
+
+- name: Check that the login user stays allowed
+  ansible.builtin.assert:
+    that:
+      - hardening_ssh_checked_user != 'root' or hardening_ssh_permit_root_login | bool
+      - hardening_ssh_allow_users | length == 0 or hardening_ssh_checked_user in hardening_ssh_allow_users
+    fail_msg: >-
+      {{ hardening_ssh_checked_user }} could no longer log in. See hardening_ssh_permit_root_login and
+      hardening_ssh_allow_users.
+    quiet: true
+
+- name: Look up the login user
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ hardening_ssh_checked_user }}"
+
+- name: Read the login user's keys
+  ansible.builtin.slurp:
+    src: "{{ ansible_facts.getent_passwd[hardening_ssh_checked_user][4] }}/.ssh/authorized_keys"
+  register: hardening_ssh_keys
+  failed_when: false
+  when: not hardening_ssh_password_authentication | bool
+
+# An rsa-sha2-* algorithm signs with a key listed as ssh-rsa.
+- name: Check that the login user has a key that is accepted
+  vars:
+    types: "{{ hardening_ssh_key_types | map('regex_replace', '^rsa-sha2-.*', 'ssh-rsa') | map('regex_escape') }}"
+  ansible.builtin.assert:
+    that: >-
+      hardening_ssh_keys.content | default('') | b64decode
+      is search('(?m)^(?!\s*#)(.*\s)?(' ~ types | join('|') ~ ')\s+AAAA')
+    fail_msg: >-
+      {{ hardening_ssh_checked_user }} has no key in ~/.ssh/authorized_keys of an accepted type
+      ({{ hardening_ssh_key_types | join(', ') }}). Add one, or turn the check off with
+      hardening_ssh_check_lockout: false if the keys are kept elsewhere.
+    quiet: true
+  when: not hardening_ssh_password_authentication | bool

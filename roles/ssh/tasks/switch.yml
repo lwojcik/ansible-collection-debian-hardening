@@ -1,0 +1,174 @@
+---
+- name: Note the server and the new port
+  ansible.builtin.set_fact:
+    hardening_ssh_host: "{{ ansible_host | default(inventory_hostname) }}"
+    hardening_ssh_new_port: "{{ hardening_ssh_ports | first | int }}"
+    # A become password set for this run belongs to the new user only if the user stays.
+    hardening_ssh_known_password: >-
+      {{ hardening_ssh_switch_become_password
+      or (ansible_become_password | default('') if hardening_ssh_old_user == hardening_ssh_switch_user else '') }}
+  no_log: true
+
+- name: Note the ports to open and the test command
+  ansible.builtin.set_fact:
+    hardening_ssh_test: >-
+      {{ ['ssh', '-F', '/dev/null', '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes', '-o', 'ConnectTimeout=10']
+      + (['-i', hardening_ssh_switch_private_key, '-o', 'IdentitiesOnly=yes'] if hardening_ssh_switch_private_key else [])
+      + ['-p', hardening_ssh_new_port | string] }}
+
+- name: Check that the switch won't lock you out
+  ansible.builtin.include_tasks: lockout.yml
+  vars:
+    hardening_ssh_extra_ports: ["{{ hardening_ssh_old_port | int }}"]
+    hardening_ssh_login_user: "{{ hardening_ssh_switch_user }}"
+  when: hardening_ssh_check_lockout | bool
+
+- name: Arm the rollback timer
+  ansible.builtin.include_tasks: rollback_arm.yml
+
+# No rate limit while testing: the logins below would run into it.
+- name: Open both ports in the firewall
+  ansible.builtin.include_role:
+    name: lwojcik.debian_hardening.firewall
+  vars:
+    hardening_ssh_extra_ports: ["{{ hardening_ssh_old_port | int }}"]
+    hardening_firewall_ssh_limit: false
+  when: hardening_ssh_switch_firewall | bool
+
+- name: Listen on both ports
+  ansible.builtin.include_tasks: apply.yml
+  vars:
+    hardening_ssh_phase: transition
+    hardening_ssh_extra_ports: ["{{ hardening_ssh_old_port | int }}"]
+
+- name: Read the server's ed25519 host key
+  ansible.builtin.slurp:
+    src: /etc/ssh/ssh_host_ed25519_key.pub
+  register: hardening_ssh_host_key
+
+# The key comes over the already trusted connection, so there is no fingerprint to confirm.
+- name: Trust the same host key on the new port
+  vars:
+    name_on_port: >-
+      {{ hardening_ssh_host if hardening_ssh_new_port | int == 22
+      else '[' ~ hardening_ssh_host ~ ']:' ~ hardening_ssh_new_port }}
+  ansible.builtin.known_hosts:
+    name: "{{ name_on_port }}"
+    key: "{{ name_on_port }} {{ (hardening_ssh_host_key.content | b64decode).split()[:2] | join(' ') }}"
+  delegate_to: localhost
+  become: false
+
+- name: Test that the new user can log in on the new port
+  ansible.builtin.command:
+    argv: "{{ hardening_ssh_test + [hardening_ssh_switch_user ~ '@' ~ hardening_ssh_host, 'true'] }}"
+  changed_when: false
+  delegate_to: localhost
+  become: false
+
+- name: Check whether sudo asks for a password
+  ansible.builtin.command:
+    argv: "{{ hardening_ssh_test + [hardening_ssh_switch_user ~ '@' ~ hardening_ssh_host, 'sudo -n true'] }}"
+  register: hardening_ssh_sudo
+  changed_when: false
+  failed_when: false
+  delegate_to: localhost
+  become: false
+  when: hardening_ssh_switch_user != 'root'
+
+- name: Ask for the sudo password
+  ansible.builtin.pause:
+    prompt: "Sudo password for {{ hardening_ssh_switch_user }}"
+    echo: false
+  register: hardening_ssh_password_prompt
+  when:
+    - hardening_ssh_sudo.rc | default(0) != 0
+    - not hardening_ssh_known_password
+
+- name: Switch to the new user and port
+  ansible.builtin.set_fact:
+    ansible_user: "{{ hardening_ssh_switch_user }}"
+    ansible_port: "{{ hardening_ssh_new_port | int }}"
+  no_log: true
+
+- name: Use the new user's sudo password
+  ansible.builtin.set_fact:
+    ansible_become_password: "{{ hardening_ssh_known_password or hardening_ssh_password_prompt.user_input }}"
+  when: hardening_ssh_known_password | length > 0 or hardening_ssh_password_prompt.user_input | default('') | length > 0
+  no_log: true
+
+- name: Use the new user's key
+  ansible.builtin.set_fact:
+    ansible_ssh_private_key_file: "{{ hardening_ssh_switch_private_key }}"
+  when: hardening_ssh_switch_private_key | length > 0
+
+- name: Reconnect as the new user
+  ansible.builtin.meta: reset_connection
+
+- name: Test that the new user gets root with sudo
+  ansible.builtin.command:
+    argv: [id, -u]
+  register: hardening_ssh_id
+  changed_when: false
+  failed_when: hardening_ssh_id.stdout | trim != '0'
+  become: true
+
+- name: Apply the final SSH settings
+  ansible.builtin.include_tasks: apply.yml
+
+- name: Test the final settings from this machine
+  delegate_to: localhost
+  become: false
+  block:
+    - name: Test that the new user can still log in
+      ansible.builtin.command:
+        argv: "{{ hardening_ssh_test + [hardening_ssh_switch_user ~ '@' ~ hardening_ssh_host, 'true'] }}"
+      changed_when: false
+
+    # These are refused logins, which fail2ban counts, so they run only when switching.
+    - name: Test that root can't log in
+      ansible.builtin.command:
+        argv: "{{ hardening_ssh_test + ['root@' ~ hardening_ssh_host, 'true'] }}"
+      register: hardening_ssh_root_test
+      changed_when: false
+      failed_when: hardening_ssh_root_test.rc == 0 or 'Permission denied' not in hardening_ssh_root_test.stderr
+      when: not hardening_ssh_permit_root_login | bool
+
+    - name: Test that the old user can't log in
+      ansible.builtin.command:
+        argv: "{{ hardening_ssh_test + [hardening_ssh_old_user ~ '@' ~ hardening_ssh_host, 'true'] }}"
+      register: hardening_ssh_old_test
+      changed_when: false
+      failed_when: hardening_ssh_old_test.rc == 0 or 'Permission denied' not in hardening_ssh_old_test.stderr
+      when:
+        - hardening_ssh_old_user not in ['root', hardening_ssh_switch_user]
+        - hardening_ssh_allow_users | length > 0
+        - hardening_ssh_old_user not in hardening_ssh_allow_users
+
+    - name: Test that the old port is closed
+      ansible.builtin.wait_for:
+        host: "{{ hardening_ssh_host }}"
+        port: "{{ hardening_ssh_old_port }}"
+        state: stopped
+        timeout: 15
+      when: hardening_ssh_old_port | int not in hardening_ssh_ports | map('int')
+
+- name: Reconnect to check the final settings
+  ansible.builtin.meta: reset_connection
+
+- name: Test that the new user still gets root with sudo
+  ansible.builtin.command:
+    argv: [id, -u]
+  register: hardening_ssh_id
+  changed_when: false
+  failed_when: hardening_ssh_id.stdout | trim != '0'
+  become: true
+
+- name: Disarm the rollback timer
+  ansible.builtin.command:
+    argv: [systemctl, stop, ssh-rollback.timer]
+  changed_when: false
+
+- name: Close the old port in the firewall
+  ansible.builtin.include_role:
+    name: lwojcik.debian_hardening.firewall
+  when: hardening_ssh_switch_firewall | bool

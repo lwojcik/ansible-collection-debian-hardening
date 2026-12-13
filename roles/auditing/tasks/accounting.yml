@@ -1,0 +1,21 @@
+---
+# Process accounting (who ran what) and sysstat's sar history. Both are small and live under
+# /var/log, which AIDE leaves out.
+- name: Install process accounting and sysstat
+  ansible.builtin.apt:
+    name: [acct, sysstat]
+    state: present
+
+- name: Enable sysstat collection
+  ansible.builtin.lineinfile:
+    path: /etc/default/sysstat
+    regexp: '^#?ENABLED='
+    line: 'ENABLED="true"'
+  register: hardening_sysstat_conf
+
+- name: Start process accounting and sysstat
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    enabled: true
+    state: "{{ 'restarted' if item == 'sysstat' and hardening_sysstat_conf is changed else 'started' }}"
+  loop: [acct, sysstat]

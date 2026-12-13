@@ -1,0 +1,45 @@
+---
+- name: Set up the firewall
+  when: hardening_firewall_enabled | bool
+  block:
+    - name: Read the current sshd settings
+      ansible.builtin.command:
+        argv: [sshd, -T]
+      register: hardening_firewall_sshd
+      changed_when: false
+      # Without an SSH server there is nothing to be locked out of.
+      failed_when: false
+      when: hardening_ssh_check_lockout | bool
+
+    - name: Check that the SSH port stays open
+      ansible.builtin.assert:
+        that: >-
+          hardening_firewall_sshd.stdout_lines | select('match', 'port ') | map('split') | map('last') | map('int')
+          | intersect((hardening_ssh_ports + hardening_ssh_extra_ports) | map('int')) | length > 0
+        fail_msg: >-
+          sshd does not listen on any of hardening_ssh_ports ({{ hardening_ssh_ports | join(', ') }}), so the
+          firewall would lock you out. Set them to the ports you connect to.
+        quiet: true
+      when:
+        - hardening_ssh_check_lockout | bool
+        - hardening_firewall_sshd.rc == 0
+
+    - name: Set up ufw
+      ansible.builtin.include_role:
+        name: lwojcik.debian_ufw
+      vars:
+        ufw_comment_prefix: "{{ hardening_firewall_comment_prefix }}"
+        ufw_trusted_ips: "{{ hardening_trusted_ips }}"
+        ufw_limit_tcp_ports: "{{ (hardening_ssh_ports + hardening_ssh_extra_ports) | map('int') | unique if hardening_firewall_ssh_limit | bool else [] }}"
+        ufw_allow_tcp_ports: >-
+          {{ ([] if hardening_firewall_ssh_limit | bool else (hardening_ssh_ports + hardening_ssh_extra_ports) | map('int') | unique)
+          + hardening_firewall_allowed_tcp_ports }}
+        ufw_allow_udp_ports: "{{ hardening_firewall_allowed_udp_ports }}"
+        ufw_logging: "{{ hardening_firewall_logging }}"
+        ufw_default_outgoing: "{{ 'deny' if hardening_firewall_restrict_egress | bool else 'allow' }}"
+        ufw_allow_out_tcp_ports: "{{ hardening_firewall_allowed_egress_tcp_ports if hardening_firewall_restrict_egress | bool else [] }}"
+        ufw_allow_out_udp_ports: "{{ hardening_firewall_allowed_egress_udp_ports if hardening_firewall_restrict_egress | bool else [] }}"
+        ufw_block_metadata: "{{ hardening_firewall_block_metadata }}"
+        ufw_docker: "{{ hardening_firewall_docker }}"
+        # ufw applies its own sysctl file at boot, which would turn off what host_hardening sets.
+        ufw_keep_log_martians: true

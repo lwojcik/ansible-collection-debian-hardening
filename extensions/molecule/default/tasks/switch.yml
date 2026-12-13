@@ -1,0 +1,176 @@
+---
+# The container is both the machine that runs Ansible and the server, so the switch and its
+# login tests happen over real SSH.
+- name: Install what runs Ansible inside the container
+  ansible.builtin.apt:
+    name: [openssh-client, python3-packaging, python3-venv, sudo]
+    state: present
+
+- name: Install ansible-core inside the container
+  ansible.builtin.pip:
+    name: ansible-core==2.22.1
+    virtualenv: /opt/ansible
+    virtualenv_command: python3 -m venv
+
+# One archive of what the inner run needs: copying file by file over the Docker connection is slow.
+- name: Pack the collections and roles
+  ansible.builtin.command:
+    argv:
+      - tar
+      - -czf
+      - /tmp/molecule-switch.tar.gz
+      - -C
+      - "{{ playbook_dir }}/../../../.ansible"
+      - collections/ansible_collections/lwojcik
+      - collections/ansible_collections/ansible/posix
+      - roles
+  environment:
+    # Keeps macOS from adding ._ files to the archive.
+    COPYFILE_DISABLE: "1"
+  delegate_to: localhost
+  become: false
+  changed_when: true
+
+- name: Create the directory for the inner run
+  ansible.builtin.file:
+    path: /opt/switch
+    state: directory
+    mode: "0755"
+
+- name: Unpack them in the container
+  ansible.builtin.unarchive:
+    src: /tmp/molecule-switch.tar.gz
+    dest: /opt/switch
+
+- name: Copy the switch playbook
+  ansible.builtin.copy:
+    src: switch-playbook.yml
+    dest: /opt/switch/switch.yml
+    mode: "0644"
+
+- name: Make the user to switch to
+  ansible.builtin.user:
+    name: switcher
+    shell: /bin/sh
+
+- name: Let it use sudo with a password
+  ansible.builtin.user:
+    name: switcher
+    groups: sudo
+    append: true
+
+- name: Give it that password
+  ansible.builtin.command:
+    argv: [chpasswd]
+    stdin: "switcher:switch-test-password"
+  changed_when: true
+
+- name: Make a key for the test
+  ansible.builtin.command:
+    argv: [ssh-keygen, -q, -t, ed25519, -N, "", -f, /root/.ssh/id_ed25519]
+    creates: /root/.ssh/id_ed25519
+
+- name: Read the public key
+  ansible.builtin.slurp:
+    src: /root/.ssh/id_ed25519.pub
+  register: switch_key
+
+- name: Create the key directories
+  ansible.builtin.file:
+    path: "{{ item.home }}/.ssh"
+    state: directory
+    owner: "{{ item.user }}"
+    group: "{{ item.user }}"
+    mode: "0700"
+  loop: &accounts
+    - { user: root, home: /root }
+    - { user: switcher, home: /home/switcher }
+
+- name: Let the key log in as both users
+  ansible.builtin.copy:
+    dest: "{{ item.home }}/.ssh/authorized_keys"
+    content: "{{ switch_key.content | b64decode }}"
+    owner: "{{ item.user }}"
+    group: "{{ item.user }}"
+    mode: "0600"
+  loop: *accounts
+
+# Back to the state before the hardening: root may log in, on port 22.
+- name: Remove the hardened settings
+  ansible.builtin.file:
+    path: /etc/ssh/sshd_config.d/01-hardening.conf
+    state: absent
+
+- name: Restart sshd
+  ansible.builtin.systemd_service:
+    name: ssh
+    state: restarted
+
+- name: Trust the host key on port 22
+  ansible.builtin.shell: echo "127.0.0.1 $(cut -d' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub)" > /root/.ssh/known_hosts
+  changed_when: true
+
+- name: Write the inventory of the inner run
+  ansible.builtin.copy:
+    dest: /opt/switch/inventory
+    content: "target ansible_host=127.0.0.1 ansible_user=root\n"
+    mode: "0644"
+
+- name: Run the switch
+  ansible.builtin.command:
+    argv:
+      - /opt/ansible/bin/ansible-playbook
+      - -i
+      - /opt/switch/inventory
+      - /opt/switch/switch.yml
+      - -e
+      - hardening_ssh_switch_become_password=switch-test-password
+  environment:
+    ANSIBLE_COLLECTIONS_PATH: /opt/switch/collections
+    ANSIBLE_ROLES_PATH: /opt/switch/roles
+  register: switch_run
+  changed_when: true
+
+- name: Write the inventory as it is after the switch
+  ansible.builtin.copy:
+    dest: /opt/switch/inventory-after
+    content: >-
+      target ansible_host=127.0.0.1 ansible_port=2222 ansible_user=switcher
+      ansible_become_password=switch-test-password
+    mode: "0600"
+
+- name: Run again with the switch still on
+  ansible.builtin.command:
+    argv: [/opt/ansible/bin/ansible-playbook, -i, /opt/switch/inventory-after, /opt/switch/switch.yml]
+  environment:
+    ANSIBLE_COLLECTIONS_PATH: /opt/switch/collections
+    ANSIBLE_ROLES_PATH: /opt/switch/roles
+  register: switch_again
+  changed_when: true
+
+# A play that matches no host succeeds too.
+- name: Assert that the switch ran
+  ansible.builtin.assert:
+    that:
+      - switch_run.stdout is search('target\s+:\s+ok=[1-9]')
+      - switch_again.stdout is search('target\s+:\s+ok=[1-9][0-9]*\s+changed=0\s')
+
+- name: Read the state after the switch
+  ansible.builtin.command: "{{ item }}"
+  loop:
+    - sshd -T
+    - systemctl is-active ssh-rollback.timer
+    - ufw status
+  register: switch_state
+  changed_when: false
+  failed_when: false
+
+- name: Assert that only the new port and user are left
+  ansible.builtin.assert:
+    that:
+      - "'port 2222' in switch_state.results[0].stdout_lines"
+      - "'port 22' not in switch_state.results[0].stdout_lines"
+      - "'allowusers switcher' in switch_state.results[0].stdout_lines"
+      - switch_state.results[1].stdout != 'active'
+      - switch_state.results[2].stdout is search('2222/tcp\s+LIMIT')
+      - switch_state.results[2].stdout is not search('(?m)^22/tcp')

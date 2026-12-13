@@ -1,0 +1,33 @@
+---
+# false makes the role do nothing.
+hardening_firewall_enabled: true
+
+# Incoming connections are dropped except to these.
+hardening_ssh_ports: [22]
+hardening_firewall_allowed_tcp_ports: []
+hardening_firewall_allowed_udp_ports: []
+# Addresses allowed on every port, which fail2ban never bans either.
+hardening_trusted_ips: []
+# Rate-limit new SSH connections: an address that opens 6 or more within 30 seconds is blocked.
+hardening_firewall_ssh_limit: true
+# off, low, medium, high or full. Empty keeps ufw's setting (low).
+hardening_firewall_logging: ""
+
+# Drop outgoing connections except to these ports. Add your mail port if the server sends mail.
+hardening_firewall_restrict_egress: false
+hardening_firewall_allowed_egress_tcp_ports: [80, 443]
+hardening_firewall_allowed_egress_udp_ports: [53, 123]
+
+# Block the provider's metadata service (169.254.169.254) for everyone except root.
+hardening_firewall_block_metadata: true
+# Make ufw and Docker work together: traffic from outside into a container is dropped.
+hardening_firewall_docker: false
+# Starts the comment of every ufw rule the role adds.
+hardening_firewall_comment_prefix: ansible
+
+# Stop if no port sshd listens on now is in hardening_ssh_ports.
+hardening_ssh_check_lockout: true
+
+# Set by the user and port switch, to keep the old port open meanwhile. A variable of its own, so
+# that hardening_ssh_ports set with -e does not override it.
+hardening_ssh_extra_ports: []

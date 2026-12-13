@@ -1,0 +1,30 @@
+---
+namespace: lwojcik
+name: debian_hardening
+version: 0.0.0
+readme: README.md
+authors:
+  - Łukasz Wójcik
+description: Hardening for Debian servers - SSH, firewall, updates, fail2ban, kernel, accounts, auditing and integrity
+license:
+  - MIT
+tags: [security, linux, debian, hardening]
+dependencies:
+  ansible.posix: ">=2.0.0"
+repository: https://github.com/lwojcik/ansible-collection-debian-hardening
+build_ignore:
+  - .ansible
+  - .ansible-lint
+  - .circleci
+  - .githooks
+  - .github
+  - .gitignore
+  - AGENTS.md
+  - cliff.toml
+  - extensions
+  - requirements-release.txt
+  - requirements-test.txt
+  - scripts
+  - test-results
+  - tests
+  - "*.tar.gz"

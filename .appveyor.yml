@@ -13,8 +13,6 @@ environment:
   JUNIT_OUTPUT_DIR: test-results
 
 install:
-  # Molecule's Docker driver needs rsync.
-  - sh: sudo apt-get update && sudo apt-get install --yes --no-install-recommends rsync
   - sh: pip install -r requirements-test.txt
 
 # There is nothing to build.

@@ -1,5 +1,5 @@
 image: Ubuntu2404
-stack: python 3.13
+stack: python 3.14
 services:
   - docker
 

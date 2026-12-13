@@ -56,7 +56,7 @@ Run the first three for any change, and `tests/molecule.sh` when a role or the s
 
 ## Releasing
 
-Do not edit the version or `CHANGELOG.md` by hand. Run the Release workflow on `main`, from the Actions tab or with `gh workflow run release.yml`. It requires the CircleCI tests to have passed on that commit. `scripts/release.sh` then picks the version from the commits since the last tag, updates `galaxy.yml`, `README.md` and `CHANGELOG.md`, pushes the commit and tag, creates the GitHub release and publishes to Ansible Galaxy. If it fails, re-run the failed job.
+Do not edit the version or `CHANGELOG.md` by hand. Run the Release workflow on `main`, from the Actions tab or with `gh workflow run release.yml`. It requires the AppVeyor tests to have passed on that commit. `scripts/release.sh` then picks the version from the commits since the last tag, updates `galaxy.yml`, `README.md` and `CHANGELOG.md`, pushes the commit and tag, creates the GitHub release and publishes to Ansible Galaxy. If it fails, re-run the failed job.
 
 - `feat` bumps the minor version. `fix`, `perf`, `refactor`, `revert` and `docs` bump the patch version. Other types alone do not cause a release.
 - A breaking change (`!` or a `BREAKING CHANGE:` footer) bumps the minor version before 1.0.0, and the major version after.

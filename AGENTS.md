@@ -22,7 +22,7 @@ Variables share the `hardening_` prefix across roles. Treat renaming or removing
 
 ## Checks
 
-Install the tools into a virtual environment (CI uses Python 3.13):
+Install the tools into a virtual environment (CI uses Python 3.14):
 
 ```sh
 pip install -r requirements-test.txt

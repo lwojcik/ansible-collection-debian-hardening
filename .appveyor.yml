@@ -1,6 +1,4 @@
 ---
-version: "{build}"
-
 image: Ubuntu2404
 stack: python 3.13
 services:

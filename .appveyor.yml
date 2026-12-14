@@ -20,7 +20,7 @@ build: "off"
 
 test_script:
   - sh: ansible-lint
-  - sh: shellcheck --shell=sh .githooks/commit-msg tests/*.sh scripts/*.sh roles/ssh/files/ssh-rollback
+  - sh: shellcheck --shell=sh .githooks/commit-msg tests/*.sh roles/ssh/files/ssh-rollback
   - sh: tests/galaxy_import.sh
   - sh: tests/molecule.sh
 

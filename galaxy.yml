@@ -20,9 +20,7 @@ build_ignore:
   - .github
   - .gitignore
   - AGENTS.md
-  - cliff.toml
   - extensions
-  - requirements-release.txt
   - requirements-test.txt
   - scripts
   - test-results

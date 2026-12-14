@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2
+
+### Fixes
+
+- Show the firewall changes in check mode (#6)
+
 ## 0.1.1
 
 ### Fixes

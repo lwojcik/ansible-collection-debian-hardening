@@ -2,7 +2,7 @@
 - name: Converge
   hosts: all
   gather_facts: true
-  vars:
+  vars: &vars
     hardening_updates_mail: admin@example.com
     hardening_reboot_time: "03:30"
     hardening_ssh_ports: [22, 2222]
@@ -26,3 +26,14 @@
     - lwojcik.debian_hardening.integrity
     # Last, so that it also covers what the other roles install.
     - lwojcik.debian_hardening.auth_hardening
+
+# include_role keeps the other roles' defaults from it, which a check run must not need.
+- name: Check the firewall role alone
+  hosts: all
+  gather_facts: true
+  vars: *vars
+  tasks:
+    - name: Run the firewall role alone in check mode
+      ansible.builtin.include_role:
+        name: lwojcik.debian_hardening.firewall
+      when: ansible_check_mode

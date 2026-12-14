@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.3
+
+### Fixes
+
+- Run the firewall role alone in check mode (#8)
+
 ## 0.1.2
 
 ### Fixes

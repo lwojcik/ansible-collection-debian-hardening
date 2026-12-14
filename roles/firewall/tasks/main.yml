@@ -27,14 +27,7 @@
         - hardening_firewall_sshd.rc == 0
         - not (ansible_check_mode and hardening_ssh_switch | bool)
 
-    # lwojcik.debian_ufw reads the state of ufw with tasks that check mode skips, and then fails.
-    - name: Say that check mode leaves ufw out
-      ansible.builtin.debug:
-        msg: Check mode does not show what would change in the firewall.
-      when: ansible_check_mode
-
     - name: Set up ufw
-      when: not ansible_check_mode
       ansible.builtin.include_role:
         name: lwojcik.debian_ufw
       vars:

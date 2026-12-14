@@ -16,7 +16,7 @@ collections:
     version: 0.1.1
 roles:
   - name: lwojcik.debian_ufw
-    version: v0.2.1
+    version: v0.2.2
 ```
 
 Then `ansible-galaxy install -r requirements.yml`. The `lwojcik.debian_ufw` role is what the `firewall` role uses; a collection cannot install it for you.
@@ -52,7 +52,7 @@ The defaults change how the server behaves, so read the tables below first. In p
 To preview a run, use `ansible-playbook --check --diff`. The preview is partial on a server that is not hardened yet:
 
 - Steps that need a package the run would install are skipped.
-- The `firewall` role checks that SSH would stay open, but does not show the changes to ufw, on any server.
+- The preview does not show whether ufw would be turned on or reloaded.
 - The `ssh` role skips the [user and port switch](#switching-the-user-port-or-both).
 
 A check run does not update the package lists, so they must already be there.

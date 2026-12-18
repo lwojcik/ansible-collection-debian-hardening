@@ -77,6 +77,7 @@ Key-only logins, no root, an ed25519 host key, modern algorithms and no forwardi
 | `hardening_ssh_permit_root_login` | `false` | Let root log in with a key |
 | `hardening_ssh_password_authentication` | `false` | Allow password logins |
 | `hardening_ssh_key_types` | ed25519 | Accepted key algorithms. Add `rsa-sha2-512` and `rsa-sha2-256` for RSA keys |
+| `hardening_ssh_max_auth_tries` | `2` | Failed login attempts per connection. Each key the client offers counts, so raise it if your SSH agent holds several keys |
 | `hardening_ssh_allow_tcp_forwarding` | `"no"` | `"local"` allows `ssh -L` tunnels |
 | `hardening_ssh_max_sessions` | `2` | Sessions per connection |
 | `hardening_ssh_banner` | `""` | Text shown before login |

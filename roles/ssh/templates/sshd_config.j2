@@ -18,8 +18,15 @@ PubkeyAcceptedAlgorithms {{ hardening_ssh_key_types | join(',') }}
 {% if hardening_ssh_allow_users | length > 0 %}
 AllowUsers {{ hardening_ssh_allow_users | join(' ') }}
 {% endif %}
-MaxAuthTries 3
+# Each key offered counts as an attempt, the SSH agent's included.
+MaxAuthTries {{ hardening_ssh_max_auth_tries }}
 LoginGraceTime 20
+# Drop more unauthenticated connections sooner: from 10 waiting, 30% of new ones, all at 60.
+MaxStartups 10:30:60
+# Host-based logins are off; should they be turned on, users' own known_hosts files don't count.
+IgnoreUserKnownHosts yes
+# Kerberos isn't used; a rejected Kerberos password must not fall back to the local one.
+KerberosOrLocalPasswd no
 # Logs the key fingerprint of each login.
 LogLevel VERBOSE
 

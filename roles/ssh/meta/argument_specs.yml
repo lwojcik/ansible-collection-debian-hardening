@@ -34,6 +34,10 @@ argument_specs:
         type: str
         description: "no, local or yes."
         default: "no"
+      hardening_ssh_max_auth_tries:
+        type: int
+        description: "Failed login attempts per connection. Each key the client offers counts."
+        default: 2
       hardening_ssh_max_sessions:
         type: int
         description: "Sessions per connection."

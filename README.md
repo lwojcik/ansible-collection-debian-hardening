@@ -261,7 +261,7 @@ Running the server:
 
 [devsec.hardening](https://github.com/dev-sec/ansible-collection-hardening) is an established hardening collection. I looked at it and decided to build my own.
 
-If you need to meet the DevSec InSpec baselines, devsec.hardening is built for that. This collection picks its settings for a Debian server running your own services, including Docker.
+If you need to meet the DevSec InSpec baselines, devsec.hardening is built for that. This collection picks its settings for a Debian server running your own services, including Docker. To see where a server differs from the baselines, run [lwojcik.debian_security_audit](https://github.com/lwojcik/ansible-role-debian-security-audit).
 
 Besides this collection supporting only Debian, the main differences are:
 
@@ -270,6 +270,7 @@ Besides this collection supporting only Debian, the main differences are:
 | Services hardened | OS, SSH, nginx, MySQL | OS and SSH. No web servers or databases, so harden those where you deploy them |
 | Accounts | Password policy, lockout and ageing | sudo, `su`, umask and idle timeout. No password policy, lockout or ageing, because SSH logins use keys by default |
 | Also includes | Package removal and SELinux settings | Firewall, automatic updates, fail2ban, audit rules, process accounting, listening-port check, SUID baseline and debsums |
+| SSH | DevSec's lists of algorithms and host keys | Only newer algorithms, such as ML-KEM key exchange, and only an ed25519 host key. Stricter limits, such as 2 sessions per connection and 20 seconds to log in |
 | IP forwarding | Turned off by default | Left as it is, so Docker and VPNs keep working |
 | IPv6 router advertisements | Ignored by default | Ignored only if asked |
 | `su` | Executable by root only, by default | Executable by root and the `sudo` group only |

@@ -12,6 +12,9 @@ hardening_ssh_permit_root_login: false
 hardening_ssh_password_authentication: false
 # Public key types accepted for logins. Add rsa-sha2-512 and rsa-sha2-256 for RSA keys.
 hardening_ssh_key_types: [ssh-ed25519, sk-ssh-ed25519@openssh.com]
+# Failed login attempts per connection. Each key the client offers counts, the SSH agent's
+# included, so raise it if your agent holds several keys and you don't use IdentitiesOnly.
+hardening_ssh_max_auth_tries: 2
 # "no", "local" or "yes". "local" allows `ssh -L` tunnels.
 hardening_ssh_allow_tcp_forwarding: "no"
 # Sessions per connection (sshd's default is 10).

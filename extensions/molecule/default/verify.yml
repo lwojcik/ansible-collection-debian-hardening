@@ -76,6 +76,10 @@
           - "'permitrootlogin no' in sshd"
           - "'passwordauthentication no' in sshd"
           - "'allowusers operator1' in sshd"
+          - "'maxauthtries 2' in sshd"
+          - "'maxstartups 10:30:60' in sshd"
+          - "'ignoreuserknownhosts yes' in sshd"
+          - "'kerberosorlocalpasswd no' in sshd"
           - "'Status: active' in ufw"
           - ufw is search('22/tcp\\s+LIMIT')
           - ufw is search('2222/tcp\\s+LIMIT')

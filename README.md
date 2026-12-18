@@ -13,7 +13,7 @@ In `requirements.yml`:
 ```yaml
 collections:
   - name: lwojcik.debian_hardening
-    version: 0.1.3
+    version: 0.2.0
 roles:
   - name: lwojcik.debian_ufw
     version: v0.2.2

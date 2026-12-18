@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+### Features
+
+- `ssh`: Pass DevSec's MaxAuthTries, MaxStartups, IgnoreUserKnownHosts and KerberosOrLocalPasswd checks (#11)
+
 ## 0.1.3
 
 ### Fixes

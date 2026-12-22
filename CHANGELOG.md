@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+### Features
+
+- `auth_hardening`: Install cron before restricting it (#12)
+
 ## 0.2.0
 
 ### Features

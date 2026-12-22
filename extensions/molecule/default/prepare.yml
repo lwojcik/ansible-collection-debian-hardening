@@ -9,10 +9,10 @@
         update_cache: true
         cache_valid_time: 3600
 
-    # A server reached over SSH has one, and cron gives the roles something to restrict.
-    - name: Install an SSH server and cron
+    # A server reached over SSH has one. cron is left to auth_hardening, which installs it.
+    - name: Install an SSH server
       ansible.builtin.apt:
-        name: [openssh-server, cron]
+        name: [openssh-server]
         state: present
 
     - name: Make a user to see all processes

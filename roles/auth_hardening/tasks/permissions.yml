@@ -33,6 +33,14 @@
     mode: "0600"
   when: hardening_grub_cfg.stat.exists
 
+# With --check on a new server, cron isn't installed and the tasks below find nothing to restrict.
+- name: Install cron
+  ansible.builtin.apt:
+    name: cron
+    state: present
+    install_recommends: false
+  when: hardening_install_cron | bool
+
 - name: Check which cron files exist
   ansible.builtin.stat:
     path: "{{ item }}"

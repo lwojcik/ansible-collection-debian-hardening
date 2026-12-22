@@ -11,6 +11,10 @@ argument_specs:
         type: bool
         description: "Restrict sensitive files and cron."
         default: true
+      hardening_install_cron:
+        type: bool
+        description: "Install cron, without recommended packages, so its files are restricted too."
+        default: true
       hardening_restrict_cron:
         type: bool
         description: "Only root may use cron and at."

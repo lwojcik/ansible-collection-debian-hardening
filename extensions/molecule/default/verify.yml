@@ -32,6 +32,7 @@
         - ufw status
         - stat -c '%a %U %G' /usr/bin/su
         - grep -c '^net/ipv4/conf/.*log_martians' /etc/ufw/sysctl.conf
+        - stat -c '%a' /etc/crontab
       register: state
       changed_when: false
       # grep -c exits 1 when it counts nothing.
@@ -64,6 +65,7 @@
           - out[7] == 'root'
           - out[10] == '4750 root sudo'
           - out[11] == '0'
+          - out[12] == '600'
 
     - name: Assert that SSH is hardened and the firewall is on
       vars:

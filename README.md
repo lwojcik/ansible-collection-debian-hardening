@@ -209,6 +209,7 @@ sudo and login defaults, permissions of sensitive files, and a check that no acc
 | `hardening_umask` | `"027"` | Umask for new files |
 | `hardening_shell_timeout` | `900` | Seconds before an idle shell closes; `0` for never |
 | `hardening_permissions_enabled` | `true` | Restrict `sshd_config`, `/root`, the GRUB configuration and cron |
+| `hardening_install_cron` | `true` | Install cron (without recommended packages, which include a mail server), so its files are restricted too |
 | `hardening_restrict_cron` | `true` | Only root may use cron and at |
 
 ### `auditing`

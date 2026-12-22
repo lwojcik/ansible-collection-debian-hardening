@@ -3,6 +3,10 @@
 hardening_sudo_pam_enabled: true
 hardening_permissions_enabled: true
 
+# Install cron, so its files are restricted below. A package that pulled it in later would bring
+# them with Debian's default permissions. Installed without recommended packages, which include a
+# mail server.
+hardening_install_cron: true
 # Only root may use cron and at (writes /etc/cron.allow and /etc/at.allow). Turn off if other
 # users need their own crontab.
 hardening_restrict_cron: true
